@@ -6,6 +6,7 @@ import android.net.LinkProperties
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.os.DeadSystemException
+import com.raza.melogist.shared.api.lyrics.LyricsEngineBridge
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.withContext
@@ -129,7 +130,10 @@ class GlobalPlaybackNetworkMonitor(
                             .joinToString("") { byte -> "%02x".format(byte) }
                     "network-$digest"
                 }
+            val wasConnected = PlaybackNetworkStateAdapter.latest.connected
             PlaybackNetworkStateAdapter.publish(scope, state.connected, state.isCellular)
+            // Sources that failed only because the device was offline deserve another try.
+            if (!wasConnected && state.connected) LyricsEngineBridge.current?.resetCooldowns()
         }
 }
 

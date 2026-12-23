@@ -129,8 +129,6 @@ fun ArtistScreenHost(
         viewModel.shared.refreshLastFmForLanguage()
     }
 
-    val playbackErrorText = stringResource(Res.string.error_occurred)
-
     fun playArtistSongs(shuffle: Boolean) {
         val artist = menuArtist
         scope.launch {
@@ -141,9 +139,7 @@ fun ArtistScreenHost(
                         info !=
                             null
                     },
-                ) {
-                    Toast.makeText(context, playbackErrorText, Toast.LENGTH_SHORT).show()
-                }
+                ) {}
             if (songs.isEmpty()) return@launch
             if (shuffle) {
                 playerConnection?.shuffleQueue(songs, artist.title, songsOnly = true)

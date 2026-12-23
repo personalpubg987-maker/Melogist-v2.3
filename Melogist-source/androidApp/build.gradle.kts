@@ -305,6 +305,9 @@ android {
 
         buildConfigField("Long", "DISCORD_APP_ID", "1447278780795064401L")
         buildConfigField("Boolean", "UPDATER_ENABLED", "true")
+        // Optional: a free id from developer.jamendo.com. Without one the Jamendo source stays off.
+        val jamendoClientId = providers.gradleProperty("JAMENDO_CLIENT_ID").orElse(providers.environmentVariable("JAMENDO_CLIENT_ID"))
+        buildConfigField("String", "JAMENDO_CLIENT_ID", "\"${jamendoClientId.getOrElse("").filter(Char::isLetterOrDigit)}\"")
         buildConfigField("String", "BUNDLED_LANGUAGE_TAGS", "\"${bundledLanguageTags.joinToString(",")}\"")
     }
 

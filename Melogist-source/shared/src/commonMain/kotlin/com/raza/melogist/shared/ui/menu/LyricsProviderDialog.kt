@@ -62,6 +62,8 @@ import com.raza.melogist.shared.generated.resources.expand
 import com.raza.melogist.shared.generated.resources.expanded
 import com.raza.melogist.shared.generated.resources.lyrics_capability_line
 import com.raza.melogist.shared.generated.resources.lyrics_capability_line_syllable
+import com.raza.melogist.shared.generated.resources.lyrics_badge_plain_text
+import com.raza.melogist.shared.generated.resources.lyrics_badge_synced
 import com.raza.melogist.shared.generated.resources.lyrics_capability_line_syllable_unsynced
 import com.raza.melogist.shared.generated.resources.lyrics_capability_line_unsynced
 import com.raza.melogist.shared.generated.resources.lyrics_capability_unsynced
@@ -236,6 +238,17 @@ private fun LyricsResultCard(
                         style = MaterialTheme.typography.titleSmall,
                     )
                     val timing = timingLabel(result.timingKind)
+                    Text(
+                        stringResource(
+                            if (result.timingKind == LyricsTimingKind.UNSYNCED) {
+                                Res.string.lyrics_badge_plain_text
+                            } else {
+                                Res.string.lyrics_badge_synced
+                            },
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
                     Text(
                         listOfNotNull(
                             result.song.durationMs

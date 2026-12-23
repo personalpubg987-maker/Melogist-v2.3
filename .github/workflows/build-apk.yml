@@ -44,18 +44,41 @@ jobs:
         shell: bash
         run: ./gradlew :androidApp:assembleStandardDebug --no-daemon --continue 2>&1 | tee ../build.log
 
-      - name: Report compiler errors
-        if: failure()
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Melogist-debug-apk
+          path: Melogist-source/androidApp/build/outputs/apk/**/*.apk
+          if-no-files-found: error
+
+      - name: Run lyrics and playback source tests
+        id: tests
+        # The APK above is already uploaded; a failing test is reported without discarding it.
+        continue-on-error: true
+        working-directory: Melogist-source
+        shell: bash
+        env:
+          LIVE_REPORT: ${{ github.workspace }}/live.txt
+        run: |
+          ./gradlew :androidApp:testStandardDebugUnitTest --no-daemon --continue \
+            --tests 'com.ktmusic.lyrics.*' --tests '*.AudioEngineTest' --tests '*.AndroidLyricsEngineTest' --tests '*.LiveSourcesTest' \
+            2>&1 | tee ../test.log
+
+      - name: Summarize tests and live sources
+        if: always()
+        shell: bash
+        run: |
+          notice() { local text=${1//'%'/%25}; [ -z "$1" ] || echo "::notice::${text//$'\n'/%0A}"; }
+          notice "$(grep -h -o '<testsuite name="[^"]*" tests="[0-9]*" skipped="[0-9]*" failures="[0-9]*" errors="[0-9]*"' \
+            Melogist-source/androidApp/build/test-results/testStandardDebugUnitTest/*.xml 2>/dev/null || true)"
+          notice "$(cat live.txt 2>/dev/null || true)"
+
+      - name: Report errors
+        if: always() && (failure() || steps.tests.outcome == 'failure')
         shell: bash
         run: |
           # One annotation holding everything: GitHub keeps only ten annotations per step.
           annotate() { local text=${1//'%'/%25}; [ -z "$1" ] || echo "::error::${text//$'\n'/%0A}"; }
           log=$(cat build.log test.log 2>/dev/null | grep -vE '^w: |^warning|^$' || true)
           annotate "$(grep -E '^e: |^error:|\.(kt|java|xml|kts):.*error' <<< "$log" | sed "s#file://$PWD/##" | cut -c1-300 | head -100)"
-          annotate "$(grep -A12 -E 'went wrong|^Caused by|FAILED' <<< "$log" | grep -vE '^> Task .*(UP-TO-DATE|NO-SOURCE|SKIPPED)$' | cut -c1-300 | tail -100)"
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Melogist-debug-apk
-          path: Melogist-source/androidApp/build/outputs/apk/**/*.apk
-          if-no-files-found: error
+          annotate "$(awk '/went wrong/{on=1} /^\* Try/{on=0} on' <<< "$log" | grep -v '^ *Kotlin compiler error$' | sed "s#$PWD/##g; s#^ *##" | cut -c1-240 | head -300)"
+          annotate "$(grep -A6 -E 'Test.*FAILED|Exception|AssertionError' test.log 2>/dev/null | cut -c1-240 | head -60)"

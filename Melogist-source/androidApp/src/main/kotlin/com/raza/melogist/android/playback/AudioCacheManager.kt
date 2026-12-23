@@ -50,6 +50,7 @@ import com.raza.melogist.shared.settings.Settings
 import com.raza.melogist.shared.storage.audioCacheBudget
 import com.raza.melogist.shared.youtube.playback.PlaybackResource
 import com.raza.melogist.shared.youtube.playback.isPublisherPodcast
+import com.raza.melogist.android.playback.sources.alternateSourceId
 import com.raza.melogist.shared.youtube.playback.toCachedFormatEntity
 import com.raza.melogist.shared.youtube.playback.withCachedFormat
 import kotlinx.coroutines.CancellationException
@@ -193,7 +194,7 @@ internal fun cacheableAudioResource(
 ): PlaybackResource? =
     resource?.takeIf {
         (it.isDirectFile || it.isSabr) && !it.isMuxedProgressive && it.profileId != CACHED_AUDIO_PROFILE_ID &&
-            !it.isPublisherPodcast && !it.url.startsWith("file:") &&
+            !it.isPublisherPodcast && it.alternateSourceId == null && !it.url.startsWith("file:") &&
             (DirectPlaybackCache.hasComplete(it) || it.expiresAt?.let { expiry -> expiry > now + 60.seconds } != false)
     }
 

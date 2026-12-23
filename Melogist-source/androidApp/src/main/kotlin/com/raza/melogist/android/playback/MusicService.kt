@@ -131,6 +131,7 @@ import com.raza.melogist.shared.model.previewThumbnailUrl
 import com.raza.melogist.shared.playback.CACHED_AUDIO_PROFILE_ID
 import com.raza.melogist.shared.playback.MusicQueueEntry
 import com.raza.melogist.shared.playback.PauseOnMuteController
+import com.raza.melogist.android.playback.sources.FailoverStreamResolver
 import com.raza.melogist.shared.playback.PlaybackErrorContext
 import com.raza.melogist.shared.playback.PlaybackFailure
 import com.raza.melogist.shared.playback.PlaybackFailureCategory
@@ -201,6 +202,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlin.math.abs
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.emptyFlow
@@ -341,6 +344,11 @@ class MusicService :
         private const val HEALTHY_PLAYBACK_THRESHOLD_MS = 30_000L
         private const val MAX_HEALTHY_REQUEST_HISTORY = 64
         private const val MAX_CONSECUTIVE_FAILURE_SKIPS = 3
+        private const val MAX_ALTERNATE_SOURCES = 3
+        private const val STALL_LIMIT_MS = 2_500L
+        private const val REPEATED_STALL_LIMIT_MS = 700L
+        private const val REPEATED_STALL_WINDOW_MS = 10_000L
+        private const val LYRICS_PREFETCH_DELAY_MS = 600L
 
         internal val running = MutableStateFlow(false)
 
@@ -399,7 +407,10 @@ class MusicService :
     @Volatile private var isDestroying = false
     private val playbackBenchmark: PlaybackBenchmarkRunner by inject()
     private val youtubeResolver: StreamResolver by inject()
-    private val streamResolver: StreamResolver by lazy { AndroidPodcastResolver(youtubeResolver, GlobalYouTube.innerTube, getKoin().get()) }
+    private val streamResolver: FailoverStreamResolver by lazy {
+        FailoverStreamResolver(AndroidPodcastResolver(youtubeResolver, GlobalYouTube.innerTube, getKoin().get()))
+    }
+    private var stallFailoverJob: Job? = null
     private val tokenProvider: TokenProvider by inject()
     private val audioCacheManager: AudioCacheManager by inject()
     private val musicVideoResolver: MusicVideoResolver by inject()
@@ -761,7 +772,8 @@ class MusicService :
                 musicVideoResolver = musicVideoResolver,
                 streamResolver = streamResolver,
                 fetchPlaybackResource = { song, wantVideo -> fetchPlaybackResource(song, wantVideo).resource },
-                onError = ::showPlaybackErrorToast,
+                alternateVideo = streamResolver::alternateVideo,
+                onError = ::logPlaybackProblem,
                 hasCachedAudio = audioCacheManager::hasCachedAudio,
             )
         player.onPreloadedPlaybackCommitted = videoMode::onPreloadedPlaybackCommitted
@@ -1752,6 +1764,8 @@ class MusicService :
                 if (Settings.shared.enableDiscordIntegration) syncDiscordState()
             }
         }
+        serviceScope.launch { switchStalledPlayback() }
+        serviceScope.launch { prefetchLyrics() }
         // Mirror the synced lyrics line the player screen shows into the notification.
         serviceScope.launch {
             val sync =
@@ -1972,7 +1986,9 @@ class MusicService :
                     )
                 }
             }
-        val message = getString(if (needsLogin) R.string.sign_in_to_youtube_music else R.string.playback_unable_to_play_queued_track)
+        // Only a session that needs signing in has something for the listener to do; anything else just stays paused.
+        if (!needsLogin) return
+        val message = getString(R.string.sign_in_to_youtube_music)
         (media3Player as? MediaSessionPlayer)?.setTerminalError(PlaybackException(message, error, code, extras))
     }
 
@@ -2116,6 +2132,7 @@ class MusicService :
         }
 
         var failedResource = player.currentPlaybackResource.value
+        streamResolver.reject(song, failedResource)
         var hints = song.toAndroidContentHints(wantVideo = failedResource?.hasVideo ?: Settings.shared.videoViewerVisible)
         var lastFailure = failure.cause ?: IllegalStateException(failure.message)
         var lastHttpStatusCode =
@@ -2357,6 +2374,7 @@ class MusicService :
             player.latestQueuePlaybackRequestId == queueRequestId &&
             player.currentSong.value?.id == videoId
         ) {
+            if (playFromAnotherSource(song, failedPlaybackInstanceId, queueRequestId, "stream_failure")) return
             Timber.tag(TAG).e("Stream recovery exhausted type=%s", lastFailure::class.simpleName)
             PlaybackErrorReporter.report(
                 lastFailure,
@@ -2400,6 +2418,119 @@ class MusicService :
                 skipFailedTrackOrStop(lastFailure)
             } else {
                 publishTerminalPlaybackError(lastFailure)
+            }
+        }
+    }
+
+    /**
+     * Continues [song] from another service at the same position. False when none has it, or when the listener has
+     * moved on in the meantime; the current stream is then left as it was.
+     */
+    private suspend fun playFromAnotherSource(
+        song: SongItem,
+        playbackInstanceId: Long,
+        queueRequestId: Long,
+        reason: String,
+    ): Boolean {
+        fun isCurrent() =
+            player.currentPlaybackInstanceId == playbackInstanceId && player.latestQueuePlaybackRequestId == queueRequestId &&
+                player.currentSong.value?.id == song.id
+        repeat(MAX_ALTERNATE_SOURCES) {
+            val resource = streamResolver.alternateAudio(song) ?: return false
+            if (!isCurrent()) return false
+            val switched =
+                player.prepareAndPlay(
+                    song = song,
+                    resource = resource,
+                    positionMs = player.getRealtimePositionMs(),
+                    resumePlayback = player.wantsPlayback,
+                    positionMsProvider = player::getRealtimePositionMs,
+                    playWhenReadyProvider = { player.wantsPlayback },
+                    shouldCommit = ::isCurrent,
+                    recoveryPlaybackInstanceId = playbackInstanceId,
+                    seekSource = PlaybackSeekSource("recovery", mapOf("reason" to reason)),
+                )
+            if (switched) {
+                videoMode.onQueuePlaybackStarted(song, false, resource)
+                PlaybackEventLog.info(
+                    kind = PlaybackEventKind.RECOVERY,
+                    message = "Android playback continued from another source.",
+                    videoId = song.id,
+                    clientName = resource.clientName,
+                    profileId = resource.profileId,
+                    details = mapOf("reason" to reason),
+                )
+                return true
+            }
+            if (!isCurrent()) return false
+            streamResolver.reject(song, resource)
+        }
+        return false
+    }
+
+    /** Replaces a stream that stopped delivering: after one long wait, or sooner when it has just stalled before. */
+    private suspend fun switchStalledPlayback() {
+        var lastStallMs = 0L
+        var lastStalledSongId: String? = null
+        combine(player.playbackStateFlow, player.wantsPlaybackState, player.currentPlaybackResource) { state, wanted, resource ->
+            resource?.takeIf { wanted && state == Player.STATE_BUFFERING }
+        }.distinctUntilChanged { old, new -> old === new }.collectLatest { resource ->
+            if (resource?.networkUrl == null || resource.isLive || resource.hasVideo) return@collectLatest
+            val song = player.currentSong.value ?: return@collectLatest
+            val position = player.getRealtimePositionMs()
+            val now = SystemClock.elapsedRealtime()
+            val stalledBefore = lastStalledSongId == song.id && now - lastStallMs < REPEATED_STALL_WINDOW_MS
+            lastStallMs = now
+            lastStalledSongId = song.id
+            delay((if (stalledBefore) REPEATED_STALL_LIMIT_MS else STALL_LIMIT_MS).milliseconds)
+            // Moving means it recovered or the listener is seeking, which restarts the wait on the next stall.
+            if (abs(player.getRealtimePositionMs() - position) > 500L || !PlaybackNetworkStateStore.current.connected ||
+                stallFailoverJob?.isActive == true || castManager.state.value.isConnected || isReconnecting.value ||
+                transitions.crossfadeState.value != null || videoMode.isVideoModeResolving.value || player.playbackTransitionPending.value
+            ) {
+                return@collectLatest
+            }
+            val instanceId = player.currentPlaybackInstanceId
+            val requestId = player.latestQueuePlaybackRequestId
+            // Its own job: the switch changes the state collected here, which would otherwise cancel it halfway.
+            stallFailoverJob =
+                serviceScope.launch {
+                    streamResolver.reject(song, resource)
+                    playFromAnotherSource(song, instanceId, requestId, "stall")
+                }
+        }
+    }
+
+    /** Saves the lyrics of the playing song and then the next one, so the lyrics screen opens with them ready. */
+    private suspend fun prefetchLyrics() {
+        combine(
+            player.currentSong,
+            player.songQueue,
+            player.currentMediaItemIndex,
+            PlaybackNetworkStateStore.state.map { it.connected },
+        ) { song, queue, index, connected ->
+            listOfNotNull(song, queue.getOrNull(index + 1)).takeIf { connected }.orEmpty()
+        }.distinctUntilChangedBy { songs -> songs.map(SongItem::id) }.collectLatest { songs ->
+            // Skipping quickly through a queue should not look up every song on the way.
+            delay(LYRICS_PREFETCH_DELAY_MS.milliseconds)
+            for (song in songs) {
+                if (song.isPodcast || song.isLive || song.title.isBlank()) continue
+                try {
+                    withContext(Dispatchers.IO) {
+                        lyricsRepository.getLyrics(
+                            videoId = song.id,
+                            title = song.title,
+                            artist = song.artists.joinToString { it.name },
+                            duration = song.duration?.takeIf { it > 0 }?.times(1_000L),
+                            album = song.album?.name,
+                            isVideoContext = song.isVideoSong,
+                        )
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    // The lyrics screen asks again when it opens.
+                }
             }
         }
     }
@@ -2711,6 +2842,7 @@ class MusicService :
                     }
             }
             var budget = PlaybackRecoveryBudget.starting(SystemClock.elapsedRealtime())
+            var alternatesTried = 0
             // Prepare the resolved replacement even when it consumed the final recovery request.
             while (canCommitSelection()) {
                 val currentQueueSong =
@@ -2752,6 +2884,7 @@ class MusicService :
 
                 val currentFailure = prepareFailure ?: IllegalStateException("Prepared stream could not start")
                 dropCorruptAudio(playbackSong.id, resource, currentFailure)
+                streamResolver.reject(playbackSong, resource)
                 val fallback = fallbackToOriginalAudioSelection(sourceSong, playbackSong, targetPosition, cachedAudio)
                 if (fallback != null) {
                     playbackSong = fallback.song
@@ -2787,7 +2920,12 @@ class MusicService :
                     )
                 budget = decision.budget
                 val action = decision.action
-                if (action == PlaybackRecoveryAction.NONE) break
+                if (action == PlaybackRecoveryAction.NONE) {
+                    // YouTube is out of options; the loop ends once no other service is left either.
+                    if (alternatesTried++ >= MAX_ALTERNATE_SOURCES) break
+                    resource = streamResolver.alternateAudio(playbackSong) ?: break
+                    continue
+                }
 
                 if (
                     action != PlaybackRecoveryAction.RELOAD_PLAYER_CONFIG && (
@@ -2900,7 +3038,7 @@ class MusicService :
                     ),
                 error = playbackFailure,
             )
-            showPlaybackErrorToast(
+            logPlaybackProblem(
                 errorReason ?: getString(Res.string.playback_unable_to_play_queued_track),
             )
             if (shouldAdvanceAfterPlaybackFailure(
@@ -3958,15 +4096,15 @@ class MusicService :
             }
         if (songs.songs.isEmpty()) {
             val message = getString(Res.string.search_no_results)
-            showPlaybackErrorToast(message)
-            Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+            logPlaybackProblem(message)
             throw IllegalArgumentException(message)
         }
         return songs
     }
 
-    private fun showPlaybackErrorToast(reason: String) {
-        PlaybackSnackbarEvents.emit(getString(R.string.playback_error_message, reason))
+    /** Playback problems stay out of the way of the listener; the event log keeps them for diagnosis. */
+    private fun logPlaybackProblem(reason: String) {
+        PlaybackEventLog.warn(PlaybackEventKind.PLAYER, "Android playback problem: $reason", videoId = player.currentSong.value?.id)
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {

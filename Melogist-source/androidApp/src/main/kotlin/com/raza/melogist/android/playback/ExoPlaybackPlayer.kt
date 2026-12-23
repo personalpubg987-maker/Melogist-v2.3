@@ -443,6 +443,7 @@ class ExoPlaybackPlayer(
 
     private fun createPlayer(
         bufferForPlaybackMs: Int = 1_000,
+        bufferForPlaybackAfterRebufferMs: Int = 5_000,
         role: AndroidPlaybackPlayerRole = AndroidPlaybackPlayerRole.PRIMARY,
         audioSessionId: Int = sharedAudioSessionId,
     ): ExoPlayer {

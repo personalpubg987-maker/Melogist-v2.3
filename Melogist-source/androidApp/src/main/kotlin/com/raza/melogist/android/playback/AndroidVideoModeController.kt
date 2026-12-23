@@ -65,6 +65,7 @@ internal class AndroidVideoModeController(
     private val musicVideoResolver: MusicVideoResolver,
     private val streamResolver: StreamResolver,
     private val fetchPlaybackResource: suspend (SongItem, Boolean) -> PlaybackResource?,
+    private val alternateVideo: suspend (SongItem) -> PlaybackResource?,
     private val onError: (String) -> Unit,
     private val hasCachedAudio: suspend (String) -> Boolean,
 ) {
@@ -334,6 +335,7 @@ internal class AndroidVideoModeController(
                 try {
                     var playbackSong = sourceSong
                     var positionMap: CounterpartPositionMap? = null
+                    var alternate: PlaybackResource? = null
                     val originalAudio = originalAudioForVideo(sourceSong.id, videoModeSongId, videoModeOriginalAudioSong)
                     if (wantVideo && !sourceSong.isVideoSong && !isPodcastEpisode) {
                         when (val result = musicVideoResolver.resolveMusicVideo(sourceSong)) {
@@ -375,10 +377,13 @@ internal class AndroidVideoModeController(
                                     generation,
                                     sourceSong.id,
                                 )
-                                if (isCurrentVideoModeTarget(target, generation)) {
-                                    onError(getString(Res.string.music_video_not_found))
+                                alternate = alternateVideo(sourceSong)
+                                if (alternate == null) {
+                                    if (isCurrentVideoModeTarget(target, generation)) {
+                                        onError(getString(Res.string.music_video_not_found))
+                                    }
+                                    return@launch
                                 }
-                                return@launch
                             }
 
                             MusicVideoResult.Error -> {
@@ -387,10 +392,13 @@ internal class AndroidVideoModeController(
                                     generation,
                                     sourceSong.id,
                                 )
-                                if (isCurrentVideoModeTarget(target, generation)) {
-                                    onError(getString(Res.string.music_video_unavailable))
+                                alternate = alternateVideo(sourceSong)
+                                if (alternate == null) {
+                                    if (isCurrentVideoModeTarget(target, generation)) {
+                                        onError(getString(Res.string.music_video_unavailable))
+                                    }
+                                    return@launch
                                 }
-                                return@launch
                             }
                         }
                     } else if (!wantVideo && originalAudio != null) {
@@ -463,7 +471,17 @@ internal class AndroidVideoModeController(
                             (playbackSong.id == sourceSong.id || (!sync.isActive && !AndroidListenTogetherManager.isGuestPlaybackLocked))
 
                     if (!canCommit()) return@launch
-                    val result = fetchPlaybackResource(playbackSong, wantVideo)
+                    var result = alternate ?: fetchPlaybackResource(playbackSong, wantVideo)
+                    if (wantVideo && !isPodcastEpisode && result?.hasVideo != true) {
+                        alternateVideo(sourceSong)?.let {
+                            // The same recording under the song's own id, so its position needs no mapping.
+                            result = it
+                            playbackSong = sourceSong
+                            positionMap = null
+                            metadataDeferred?.cancel()
+                            metadataDeferred = null
+                        }
+                    }
                     if (!canCommit()) {
                         Timber.tag(MUSIC_VIDEO_TAG).d(
                             "mode result discarded generation=%d targetVideoId=%s reason=stale_target",
@@ -472,7 +490,8 @@ internal class AndroidVideoModeController(
                         )
                         return@launch
                     }
-                    if (result == null || (wantVideo && !result.hasVideo)) {
+                    val resolved = result
+                    if (resolved == null || (wantVideo && !resolved.hasVideo)) {
                         Timber.tag(MUSIC_VIDEO_TAG).w(
                             "mode resource unusable generation=%d targetVideoId=%s wantVideo=%s resourcePresent=%s hasVideo=%s",
                             generation,
@@ -492,7 +511,7 @@ internal class AndroidVideoModeController(
                         )
                         return@launch
                     }
-                    var resource: PlaybackResource = result
+                    var resource: PlaybackResource = resolved
 
                     @OptIn(ExperimentalCoroutinesApi::class)
                     val resolvedMetadata =
