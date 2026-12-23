@@ -1,5 +1,6 @@
 package com.raza.melogist.android.playback
 
+import com.raza.melogist.shared.playback.MusicQueueEntry
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent

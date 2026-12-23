@@ -81,8 +81,10 @@ jobs:
           log=$(cat build.log test.log 2>/dev/null | grep -vE '^w: |^warning|^$' || true)
           annotate "$(grep -E '^e: |^error:|\.(kt|java|xml|kts):.*error' <<< "$log" | sed "s#file://$PWD/##" | cut -c1-300 | head -100)"
           # Gradle prints only the first Kotlin error; its problems report has them all.
-          (cd Melogist-source && ./gradlew :shared:compileAndroidMain :androidApp:compileStandardDebugKotlin --no-daemon --continue --console=plain --info > ../info.log 2>&1 || true)
-          annotate "$(grep -nE 'e: |error: |Unresolved reference' info.log | cut -c1-260 | sort -u -t: -k2 | head -120)"
+          (cd Melogist-source && ./gradlew :shared:compileAndroidMain :androidApp:compileStandardDebugKotlin --no-daemon --continue --console=plain --info \
+            -Pkotlin.internal.compiler.arguments.log.level=warning > ../info.log 2>&1 || true)
+          python3 .github/replay-kotlin.py info.log > replay.log 2>&1 || true
+          annotate "$(head -c 60000 replay.log)"
           annotate "$(python3 .github/list-problems.py Melogist-source/build/reports/problems/problems-report.html 2>&1 || ls -R Melogist-source/build/reports 2>&1 | head -40)"
           annotate "$(awk '/went wrong/{on=1} /^\* Try/{on=0} on' <<< "$log" | grep -v '^ *Kotlin compiler error$' | sed "s#$PWD/##g; s#^ *##" | cut -c1-240 | head -300)"
           annotate "$(grep -A6 -E 'Test.*FAILED|Exception|AssertionError' test.log 2>/dev/null | cut -c1-240 | head -60)"

@@ -5,6 +5,7 @@
 
 package com.raza.melogist.android
 
+import com.raza.melogist.shared.scrobble.ScrobbleSessions
 import com.raza.melogist.shared.settings.Extra
 import com.raza.melogist.shared.settings.PerformancePolicy as OptPolicy
 import android.app.Application
