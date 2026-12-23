@@ -49,6 +49,7 @@ fun BrowseScreen(
     params: String? = null,
     title: String? = null,
     startVideo: Boolean = false,
+    artistId: String? = null,
     onBackClick: () -> Unit = {},
     onNavigateToAlbum: (String) -> Unit = {},
     onNavigateToArtist: (String) -> Unit = {},
@@ -61,7 +62,7 @@ fun BrowseScreen(
     val viewModel: BrowseViewModel =
         koinViewModel(
             key = listOf(browseId, params).joinToString("|"),
-            parameters = { parametersOf(browseId, params, title) },
+            parameters = { parametersOf(browseId, params, title, artistId) },
         )
     val page = viewModel.shared.page
     val blockedVersion by BlockedContent.version.collectAsState()

@@ -51,7 +51,7 @@ import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaConstants
 import androidx.media3.session.MediaLibraryService
-import androidx.media3.session.MediaLibrarySession
+import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.MediaNotification
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
@@ -180,7 +180,6 @@ import com.raza.melogist.shared.youtube.playback.PlaybackResource
 import com.raza.melogist.shared.youtube.playback.StreamResolver
 import com.raza.melogist.shared.youtube.playback.matchingLiveState
 import com.raza.melogist.shared.youtube.playback.playbackErrorResource
-import com.raza.melogist.shared.youtube.playback.playbackSessionIdentityFingerprint
 import com.raza.melogist.shared.youtube.playback.toPlaybackLogDetails
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -3920,15 +3919,6 @@ class MusicService :
             val skipSavedAudio = wantVideo && connected && (song.isVideoSong || song.isPodcast)
             cachedAudioResource(skipSavedAudio) { audioCacheManager.getCachedPlaybackResource(song, readSpanProbe = readSpanProbe) }
                 ?.let { return@withContext PlaybackFetchResult(resource = it) }
-            if (
-                Settings.shared.devtoolsPlaybackClient == PlaybackClientCatalog.AUTOMATIC_ID ||
-                Settings.shared.devtoolsPlaybackClient == PlaybackClientCatalog.SABR_FIRST_ID
-            ) {
-                val sessionFingerprint = GlobalYouTube.innerTube.sessionSnapshot().playbackSessionIdentityFingerprint()
-                cachedAudioResource(skipSavedAudio) {
-                    audioCacheManager.getSessionPreCachedResource(song, playbackAudioQuality(), sessionFingerprint)
-                }?.let { return@withContext PlaybackFetchResult(resource = it) }
-            }
             if (!connected && !song.isLocal && !song.id.startsWith("local_")) return@withContext PlaybackFetchResult()
             val hints = song.toAndroidContentHints(wantVideo = wantVideo)
             Timber.tag(MUSIC_VIDEO_TAG).d(
@@ -4819,7 +4809,6 @@ class MusicService :
             songId = song.id,
             isPlaying = isPlaying,
             status = PresenceStatus.Online,
-            isLoading = isLoading,
         )
     }
 }

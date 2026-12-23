@@ -847,6 +847,11 @@ fun MetrolistApp(
         val topLevelScreens = remember { setOf(Screen.Home, Screen.Library, Screen.EasterEgg) }
         val shouldShowTopBar =
             navigationState.topLevelRoute in topLevelScreens && currentRoute in topLevelScreens
+        val topBarEffectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+        // While the bar fades out it keeps the title of the tab being left.
+        var lastTopBarRoute by remember { mutableStateOf(navigationState.topLevelRoute) }
+        if (shouldShowTopBar) SideEffect { lastTopBarRoute = navigationState.topLevelRoute }
+        val displayedTopBarRoute = if (shouldShowTopBar) navigationState.topLevelRoute else lastTopBarRoute
 
         val useFloatingTopBar = Settings.shared.floatingTopBar && !hasDesktopCaption
         val topAppBarScrollBehavior = appBarScrollBehavior()
@@ -2638,6 +2643,7 @@ fun getEntryProvider(
                 params = browse.params,
                 title = browse.title,
                 startVideo = browse.startVideo,
+                artistId = browse.artistId,
                 onBackClick = { navigator.goBack() },
                 onNavigateToAlbum = { albumId -> navigator.navigate(Screen.Album(albumId)) },
                 onNavigateToArtist = { artistId -> navigator.navigate(Screen.Artist(artistId)) },
@@ -2753,7 +2759,7 @@ fun getEntryProvider(
                     onNavigateToArtist = { artistId -> navigator.navigateFrom(artist, Screen.Artist(artistId)) },
                     onNavigateToPodcast = { podcastId -> navigator.navigateFrom(artist, Screen.Podcast(podcastId)) },
                     onNavigateToBrowse = { browseId, params, title ->
-                        navigator.navigateFrom(artist, Screen.Browse(browseId, params, title))
+                        navigator.navigateFrom(artist, Screen.Browse(browseId, params, title, artistId = artist.id))
                     },
                     onNavigateToAboutArtist = { item ->
                         navigator.navigateFrom(artist, Screen.AboutArtist(item.id, item.title, item))

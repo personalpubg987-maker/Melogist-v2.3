@@ -42,7 +42,7 @@ for line in lines:
         fragments = next((a for a in parsed if a.startswith("-Xfragment-sources=")), "")
         parsed += re.findall(r"\w+:(/[^,]+\.kt)", fragments)
         if not fragments:
-            roots = [f"src/{name}/kotlin" for name in ("main", "sentry", "standard")] + ["build/generated"]
+            roots = [f"src/{name}/kotlin" for name in ("main", "debug", "standard")] + ["build/generated"]
             found = [path for root in roots for path in glob.glob(f"Melogist-source/{module}/{root}/**/*.*", recursive=True)]
             parsed += [os.path.abspath(path) for path in found if path.endswith((".kt", ".java")) and "test" not in path.lower()]
             # R classes are only in a jar that Gradle adds itself.

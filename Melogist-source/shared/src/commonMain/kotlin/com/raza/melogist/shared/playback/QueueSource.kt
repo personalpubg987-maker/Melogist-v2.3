@@ -20,6 +20,14 @@ fun SongItem.asManuallyAddedQueueItem(): SongItem =
                 ?: QUEUE_SOURCE_ADDED_MANUALLY,
     )
 
+/** The suggested song at [index] as the listener's own pick, or null when it is not a suggestion waiting its turn. */
+fun MusicQueueState.promotedSuggestion(index: Int): SongItem? =
+    entries
+        .getOrNull(index)
+        ?.song
+        ?.takeIf { index > currentIndex && it.queueSourceTitle.isRecommendedQueueSource() }
+        ?.asManuallyAddedQueueItem()
+
 private fun String?.queuePlaylistId(): String? = this?.removePrefix("VL")?.takeIf(String::isNotBlank)
 
 fun SongItem.fromPlaylist(playlistId: String?): SongItem = playlistId.queuePlaylistId()?.let { copy(queuePlaylistId = it) } ?: this

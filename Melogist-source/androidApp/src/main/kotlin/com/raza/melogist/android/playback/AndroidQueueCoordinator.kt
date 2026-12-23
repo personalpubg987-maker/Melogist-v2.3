@@ -96,6 +96,9 @@ internal class AndroidQueueCoordinator(
     private var pendingRadioExtension: Pair<RadioQueuePage, Boolean>? = null
     private var radioQueueExplicitFeed = false
     private var radioQueuePlaylistId: String? = null
+
+    // The playlist later pages belong to, so their songs keep the same origin as the first ones.
+    private var continuationPlaylistId: String? = null
     private var radioQueueParams: String? = null
     private var isRadioQueue = false
 

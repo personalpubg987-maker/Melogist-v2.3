@@ -508,6 +508,7 @@ class Settings(
     var miniPlayerType by preference(MiniPlayerType.EXPRESSIVE)
     var useRoundedRectPlayButton by preference(false)
     var playerActionsAtBottom by preference(PlayerActionsAtBottomKey, false)
+    var audioOffloadFailedBuild by preference(AudioOffloadFailedBuildKey, "")
     var monochromePlayerControls by preference(MonochromePlayerControlsKey, false)
     var playerBottomButtons by preference(
         PlayerBottomButtonsKey,

@@ -512,7 +512,7 @@ internal class AndroidQueueTransitions(
                     ) {
                         return@launch
                     }
-                    audioCacheManager.prefetchPlayback(resource, audioQuality = quality)
+                    audioCacheManager.prefetchPlayback(resource)
                 }
             }
     }

@@ -2070,7 +2070,7 @@ class ExoPlaybackPlayer(
                     audioSessionId = Util.generateAudioSessionId(context),
                 )
             normalizationProcessors[candidate]?.resource = resource
-            if (startPaused && !separateAudioSession && Settings.shared.crossfadeEnabled) {
+            if (startPaused && Settings.shared.crossfadeEnabled) {
                 silenceSupport.getValue(candidate).playoutTracker.waitingForStart = true
             }
             var candidateAudioSource: SeekableMediaSource? = null

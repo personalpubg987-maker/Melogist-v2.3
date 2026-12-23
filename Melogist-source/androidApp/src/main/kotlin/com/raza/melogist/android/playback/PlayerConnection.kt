@@ -1,5 +1,6 @@
 package com.raza.melogist.android.playback
 
+import com.raza.melogist.shared.playback.promotedSuggestion
 import com.raza.melogist.shared.playback.MusicQueueEntry
 import android.content.ComponentName
 import android.content.Context
@@ -374,6 +375,16 @@ class PlayerConnection(
                 repeatMode,
                 isPlaybackLocked,
             )
+        }.stateIn(scope, SharingStarted.Eagerly, false)
+
+    /** Next and previous move within the podcast episode instead of changing it. */
+    val podcastSeekActive: StateFlow<Boolean> =
+        combine(
+            _currentSong,
+            _currentPlaybackResource,
+            snapshotFlow { Settings.shared.podcastSeekOnSkip },
+        ) { song, resource, enabled ->
+            song.canSeekPodcast(enabled, resource?.isLive == true)
         }.stateIn(scope, SharingStarted.Eagerly, false)
 
     // Buttons can seek within the last episode. Artwork swipes still need a next track.

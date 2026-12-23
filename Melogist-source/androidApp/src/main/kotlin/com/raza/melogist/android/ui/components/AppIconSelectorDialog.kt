@@ -70,6 +70,10 @@ import com.raza.melogist.shared.ui.components.Dialog
 import com.raza.melogist.shared.utils.isArabRegion
 import org.jetbrains.compose.resources.stringResource
 
+// Looked up by name because a build ships only the icons it has artwork for.
+private val REGION_RESTRICTED_ICONS = setOf("PRIDE_SPECIAL", "PRIDE_SPECTRUM")
+private val AppIcon.isPalestine: Boolean get() = name == "PALESTINE"
+
 internal fun getRegionFilteredAppIcons(context: Context): List<AppIcon> {
     val telephony = context.getSystemService(TelephonyManager::class.java)
     val telephonyFeature =
@@ -88,7 +92,7 @@ internal fun getRegionFilteredAppIcons(context: Context): List<AppIcon> {
         )
 
     return AppIcon.entries.filterNot {
-        restricted && (it == AppIcon.PRIDE_SPECIAL || it == AppIcon.PRIDE_SPECTRUM)
+        restricted && it.name in REGION_RESTRICTED_ICONS
     }
 }
 
@@ -113,7 +117,7 @@ fun AppIconSelectorDialog(
         mutableStateOf(
             palestineStyles.isNotEmpty() &&
                 currentIcon in availableIcons &&
-                (currentIcon == AppIcon.PALESTINE || currentIcon.isPalestineVariant),
+                (currentIcon.isPalestine || currentIcon.isPalestineVariant),
         )
     }
     val gridIcons =
@@ -121,7 +125,7 @@ fun AppIconSelectorDialog(
             buildList {
                 mainIcons.forEach {
                     add(it)
-                    if (it == AppIcon.PALESTINE && palestineExpanded) addAll(palestineStyles)
+                    if (it.isPalestine && palestineExpanded) addAll(palestineStyles)
                 }
             }
         }
@@ -230,8 +234,8 @@ fun AppIconSelectorDialog(
                                             onClick = {
                                                 palestineExpanded =
                                                     when {
-                                                        icon == AppIcon.PALESTINE && palestineStyles.isNotEmpty() -> {
-                                                            !(palestineExpanded && selectedIcon == AppIcon.PALESTINE)
+                                                        icon.isPalestine && palestineStyles.isNotEmpty() -> {
+                                                            !(palestineExpanded && selectedIcon.isPalestine)
                                                         }
 
                                                         icon.isPalestineVariant -> {

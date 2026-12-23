@@ -738,9 +738,9 @@ class MediaSessionPlayer(
         // Media3 sessions also consume the aggregate event callback. Without it, system
         // controllers may keep stale play/pause state even when individual callbacks fire.
         val flags = FlagSet.Builder()
-        if (previous?.first != state.first) flags.add(Player.EVENT_IS_PLAYING_CHANGED)
-        if (previous?.second != state.second) flags.add(Player.EVENT_PLAYBACK_STATE_CHANGED)
-        if (previous?.third != state.third) flags.add(Player.EVENT_PLAY_WHEN_READY_CHANGED)
+        if (previous?.isPlaying != state.isPlaying) flags.add(Player.EVENT_IS_PLAYING_CHANGED)
+        if (previous?.playbackState != state.playbackState) flags.add(Player.EVENT_PLAYBACK_STATE_CHANGED)
+        if (previous?.playWhenReady != state.playWhenReady) flags.add(Player.EVENT_PLAY_WHEN_READY_CHANGED)
         val events = Player.Events(flags.build())
         listeners.forEach {
             if (previous?.isPlaying != state.isPlaying) it.onIsPlayingChanged(state.isPlaying)
