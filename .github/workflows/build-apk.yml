@@ -60,7 +60,7 @@ jobs:
           LIVE_REPORT: ${{ github.workspace }}/live.txt
         run: |
           ./gradlew :androidApp:testStandardDebugUnitTest --no-daemon --continue \
-            --tests 'com.ktmusic.lyrics.*' --tests '*.AudioEngineTest' --tests '*.AndroidLyricsEngineTest' --tests '*.LiveSourcesTest' \
+            --tests 'com.ktmusic.lyrics.*' --tests '*.AudioEngineTest' --tests '*.AndroidLyricsEngineTest' --tests '*.LiveSourcesTest' --tests '*.SourceProbeTest' \
             2>&1 | tee ../test.log
 
       - name: Summarize tests and live sources
@@ -71,6 +71,7 @@ jobs:
           notice "$(grep -h -o '<testsuite name="[^"]*" tests="[0-9]*" skipped="[0-9]*" failures="[0-9]*" errors="[0-9]*"' \
             Melogist-source/androidApp/build/test-results/testStandardDebugUnitTest/*.xml 2>/dev/null || true)"
           notice "$(cat live.txt 2>/dev/null || true)"
+          notice "$(head -c 3900 live.txt.probe 2>/dev/null || true)"
 
       - name: Report errors
         if: always() && (failure() || steps.tests.outcome == 'failure')
@@ -90,3 +91,29 @@ jobs:
           annotate "$(python3 .github/list-problems.py Melogist-source/build/reports/problems/problems-report.html 2>&1 || ls -R Melogist-source/build/reports 2>&1 | head -40)"
           annotate "$(awk '/went wrong/{on=1} /^\* Try/{on=0} on' <<< "$log" | grep -v '^ *Kotlin compiler error$' | sed "s#$PWD/##g; s#^ *##" | cut -c1-240 | head -300)"
           annotate "$(grep -A6 -E 'Test.*FAILED|Exception|AssertionError' test.log 2>/dev/null | cut -c1-240 | head -60)"
+
+  launch:
+    # Proves the APK starts and plays, not only that it compiles.
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          name: Melogist-debug-apk
+          path: apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Start the app on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash .github/launch-app.sh
