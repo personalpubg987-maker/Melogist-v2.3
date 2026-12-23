@@ -378,7 +378,7 @@ class PlayerConnection(
         }.stateIn(scope, SharingStarted.Eagerly, false)
 
     /** Next and previous move within the podcast episode instead of changing it. */
-    val podcastSeekActive: StateFlow<Boolean> =
+    override val podcastSeekActive: StateFlow<Boolean> =
         combine(
             _currentSong,
             _currentPlaybackResource,
