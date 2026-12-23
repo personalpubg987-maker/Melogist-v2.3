@@ -6,7 +6,7 @@ on:
     paths:
       - 'Melogist-source/**'
       - 'innertubex/**'
-      - '.github/workflows/build-apk.yml'
+      - '.github/**'
 
 permissions:
   contents: read
