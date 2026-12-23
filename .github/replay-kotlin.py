@@ -26,25 +26,7 @@ for name in ("kotlin-stdlib", "kotlin-script-runtime", "kotlin-reflect", "kotlin
     found = sorted(jars(name))
     classpath += [path for path in found if version in path][:1] or found[-1:]
 
-# Gradle hands the sources to the compiler separately, so they are not among the arguments.
-MODULES = {
-    "shared": {
-        "commonMain": ["shared/src/commonMain/kotlin"],
-        "jvmSharedMain": ["shared/src/jvmSharedMain/kotlin"],
-        "androidMain": ["shared/src/androidMain/kotlin"],
-        None: ["shared/build/generated"],
-    },
-    "androidApp": {
-        "main": [f"androidApp/src/{name}/kotlin" for name in ("main", "standard", "debug", "standardDebug")]
-        + ["androidApp/build/generated"],
-    },
-}
-
-
-def sources(roots):
-    return sorted(path for root in roots for path in glob.glob(f"Melogist-source/{root}/**/*.kt", recursive=True))
-
-
+MODULES = ("shared", "androidApp")
 seen = set()
 for line in lines:
     arguments = line[re.search(r"(^|\s)-", line).end() - 1:]
@@ -54,19 +36,10 @@ for line in lines:
     if module is None or module in seen:
         continue
     seen.add(module)
-    if not any(a.endswith(".kt") for a in parsed):
-        fragments = MODULES[module]
-        files = {name: sources(roots) for name, roots in fragments.items() if name}
-        for path in sources(fragments.get(None, [])):
-            owner = "androidMain" if "/androidMain" in path or "ForAndroidMain" in path else "commonMain"
-            if "test" not in path.lower():
-                files[owner].append(path)
-        if module == "shared":
-            parsed = [a for a in parsed if not a.startswith("-Xfragment")]
-            parsed += ["-Xmulti-platform", "-Xexpect-actual-classes", "-Xfragments=" + ",".join(files)]
-            parsed.append("-Xfragment-refines=androidMain:jvmSharedMain,jvmSharedMain:commonMain")
-            parsed.append("-Xfragment-sources=" + ",".join(f"{name}:{path}" for name, paths in files.items() for path in paths))
-        parsed += [path for paths in files.values() for path in paths]
+    if not any(a.endswith(".kt") and not a.startswith("-X") for a in parsed):
+        # Multiplatform sources are listed once per fragment ("commonMain:/path/File.kt") and must be repeated as plain files.
+        fragments = next((a for a in parsed if a.startswith("-Xfragment-sources=")), "")
+        parsed += re.findall(r"\w+:(/[^,]+\.kt)", fragments)
     open("kotlin.args", "w", encoding="utf-8").write("\n".join('"' + a.replace("\\", "\\\\").replace('"', '\\"') + '"' for a in parsed))
     run = subprocess.run(
         ["java", "-Xmx9g", "-Xss8m", "-cp", ":".join(classpath), "org.jetbrains.kotlin.cli.jvm.K2JVMCompiler", "@kotlin.args", "-nowarn"],
