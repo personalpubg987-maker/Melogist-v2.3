@@ -154,6 +154,11 @@ suspend fun MusicDatabase.cacheRemotePlaylist(
             ),
         )
     }
+    // Songs added offline are not on YouTube yet, so its list must not drop them.
+    val remoteIds = songs.mapTo(mutableSetOf()) { it.id }
+    existingMappings.filter { it.pendingAccountKey != null && it.songId !in remoteIds }.forEachIndexed { index, mapping ->
+        dao.insert(mapping.copy(position = songs.size + index))
+    }
 }
 
 internal suspend fun MusicDatabase.repairRemotePlaylistMembership(

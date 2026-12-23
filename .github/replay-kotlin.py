@@ -26,15 +26,53 @@ for name in ("kotlin-stdlib", "kotlin-script-runtime", "kotlin-reflect", "kotlin
     found = sorted(jars(name))
     classpath += [path for path in found if version in path][:1] or found[-1:]
 
+# Gradle hands the sources to the compiler separately, so they are not among the arguments.
+MODULES = {
+    "shared": {
+        "commonMain": ["shared/src/commonMain/kotlin"],
+        "jvmSharedMain": ["shared/src/jvmSharedMain/kotlin"],
+        "androidMain": ["shared/src/androidMain/kotlin"],
+        None: ["shared/build/generated"],
+    },
+    "androidApp": {
+        "main": [f"androidApp/src/{name}/kotlin" for name in ("main", "standard", "debug", "standardDebug")]
+        + ["androidApp/build/generated"],
+    },
+}
+
+
+def sources(roots):
+    return sorted(path for root in roots for path in glob.glob(f"Melogist-source/{root}/**/*.kt", recursive=True))
+
+
+seen = set()
 for line in lines:
     arguments = line[re.search(r"(^|\s)-", line).end() - 1:]
     parsed = [a for a in shlex.split(arguments) if a != "-Werror"]
+    print(len(parsed), "arguments:", " ".join(a if len(a) < 160 else a[:80] + "..." for a in parsed)[:3000])
+    module = next((name for name in MODULES if re.search(rf"/{name}/build/", arguments)), None)
+    if module is None or module in seen:
+        continue
+    seen.add(module)
+    if not any(a.endswith(".kt") for a in parsed):
+        fragments = MODULES[module]
+        files = {name: sources(roots) for name, roots in fragments.items() if name}
+        for path in sources(fragments.get(None, [])):
+            owner = "androidMain" if "/androidMain" in path or "ForAndroidMain" in path else "commonMain"
+            if "test" not in path.lower():
+                files[owner].append(path)
+        if module == "shared":
+            parsed = [a for a in parsed if not a.startswith("-Xfragment")]
+            parsed += ["-Xmulti-platform", "-Xexpect-actual-classes", "-Xfragments=" + ",".join(files)]
+            parsed.append("-Xfragment-refines=androidMain:jvmSharedMain,jvmSharedMain:commonMain")
+            parsed.append("-Xfragment-sources=" + ",".join(f"{name}:{path}" for name, paths in files.items() for path in paths))
+        parsed += [path for paths in files.values() for path in paths]
     open("kotlin.args", "w", encoding="utf-8").write("\n".join('"' + a.replace("\\", "\\\\").replace('"', '\\"') + '"' for a in parsed))
     run = subprocess.run(
-        ["java", "-Xmx8g", "-Xss8m", "-cp", ":".join(classpath), "org.jetbrains.kotlin.cli.jvm.K2JVMCompiler", "@kotlin.args", "-nowarn"],
+        ["java", "-Xmx9g", "-Xss8m", "-cp", ":".join(classpath), "org.jetbrains.kotlin.cli.jvm.K2JVMCompiler", "@kotlin.args", "-nowarn"],
         capture_output=True, text=True,
     )
-    out = (run.stdout + run.stderr).splitlines()
+    out = [entry for entry in (run.stdout + run.stderr).splitlines() if not entry.startswith("WARNING")]
     errors = [re.sub(r"^\S*/kotlin/", "", entry) for entry in out if "error:" in entry]
-    print(f"{len(parsed)} arguments, exit {run.returncode}, {len(errors)} errors")
+    print(f"{module}: exit {run.returncode}, {len(errors)} errors")
     print("\n".join(errors[:250]) if errors else "\n".join(out[:20]))

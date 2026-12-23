@@ -309,6 +309,9 @@ interface PlaylistDao {
         from: Int,
     ): List<PlaylistSongMap>
 
+    @Query("SELECT * FROM playlist_song_map WHERE pendingAccountKey = :accountKey ORDER BY playlistId, position, id")
+    suspend fun pendingPlaylistAdds(accountKey: String): List<PlaylistSongMap>
+
     @Query(
         "DELETE FROM playlist WHERE id = :id OR browseId = :id OR browseId = :normalizedId OR browseId = 'VL' || :normalizedId",
     )
