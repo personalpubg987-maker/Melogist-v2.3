@@ -29,11 +29,14 @@ class SourceProbeTest {
         if (token != null) {
             val auth = get("https://www.jiosaavn.com/api.php?__call=song.generateAuthToken&url=${java.net.URLEncoder.encode(token, "UTF-8")}&bitrate=128&api_version=4&_format=json&ctx=web6dot0&_marker=0", "https://www.jiosaavn.com/")
             val link = Regex("\"auth_url\":\"([^\"]+)\"").find(auth)?.groupValues?.get(1)?.replace("\\/", "/").orEmpty()
+            for (referer in listOf(null, "https://www.jiosaavn.com/")) {
             val media = URL(link).openConnection() as HttpURLConnection
+            if (referer != null) media.setRequestProperty("Referer", referer)
             media.setRequestProperty("User-Agent", APP_USER_AGENT); media.setRequestProperty("Range", "bytes=0-4000")
             val bytes = runCatching { media.inputStream.readBytes() }.getOrElse { ByteArray(0) }
             val text = bytes.decodeToString()
-            out.append("## saavn media ${media.responseCode} ${media.contentType} ${media.getHeaderField("Content-Range")} encrypted=${"enca" in text || "sinf" in text} ${Regex("[a-z0-9]{4}").findAll(text).map { it.value }.take(30).joinToString(",")}\n")
+            out.append("## saavn media ref=$referer ${media.responseCode} ${media.contentType} ${media.headerFields.filterKeys { it in setOf("Server", "X-Cache", "Via") }} ${runCatching { media.errorStream.readBytes().decodeToString().take(300).replace("\n", " ") }.getOrNull()} ${media.getHeaderField("Content-Range")} encrypted=${"enca" in text || "sinf" in text} ${Regex("[a-z0-9]{4}").findAll(text).map { it.value }.take(30).joinToString(",")}\n")
+            }
         }
         out.append("## duration " + Regex("\"(duration|vlink|media_preview_url)\":\"([^\"]+)\"").findAll(s).map { it.value }.take(4).joinToString() + "\n")
         val n = get("https://music.163.com/api/search/get?s=Blinding%20Lights%20The%20Weeknd&type=1&limit=5", "https://music.163.com/")

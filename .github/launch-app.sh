@@ -14,7 +14,8 @@ adb install -r "$(find apk -name '*.apk' | head -1)" || { echo "::error::The APK
 adb logcat -c
 adb shell pm grant $app android.permission.POST_NOTIFICATIONS
 adb shell monkey -p $app -c android.intent.category.LAUNCHER 1 > /dev/null
-sleep 45
+sleep 40
+python3 .github/tap.py Wait > /dev/null && sleep 5
 screen home
 if [ -z "$(adb shell pidof $app)" ] || [ -n "$(crashes)" ]; then
   crash=$(crashes); echo "::error::The app crashed on launch%0A${crash//$'\n'/%0A}"
@@ -22,7 +23,7 @@ if [ -z "$(adb shell pidof $app)" ] || [ -n "$(crashes)" ]; then
 fi
 steps=
 for _ in $(seq 1 22); do
-  tapped=$(python3 .github/tap.py 'Begin setup' 'Finish setup' 'Finish' 'Start listening' 'Get started' 'Done' 'Skip' 'Skip for now' 'Not now' 'Continue' 'Next' 'Allow' 'While using the app' 'OK') || { steps+=" [$tapped]"; break; }
+  tapped=$(python3 .github/tap.py 'Wait' 'Begin setup' 'Finish setup' 'Finish' 'Start listening' 'Get started' 'Done' 'Skip' 'Skip for now' 'Not now' 'Continue' 'Next' 'Allow' 'While using the app' 'OK') || { steps+=" [$tapped]"; break; }
   steps+=" $tapped;"; sleep 3
 done
 notice "setup:$(cut -c1-1200 <<< "$steps")"
