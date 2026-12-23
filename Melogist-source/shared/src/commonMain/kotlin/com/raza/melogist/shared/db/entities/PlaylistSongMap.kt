@@ -35,4 +35,6 @@ data class PlaylistSongMap(
     @ColumnInfo(index = true) val songId: String,
     val position: Int = 0,
     val setVideoId: String? = null,
+    // The account an offline addition still has to be sent to; null once it is on YouTube or for local playlists.
+    val pendingAccountKey: String? = null,
 )

@@ -46,7 +46,22 @@ import com.raza.melogist.shared.scrobble.PendingScrobble
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 
-const val DATABASE_VERSION = 68
+const val DATABASE_VERSION = 72
+
+internal val MIGRATION_71_72_SQL =
+    listOf("ALTER TABLE event ADD COLUMN playlistId TEXT")
+
+internal val MIGRATION_70_71_SQL =
+    listOf(
+        "ALTER TABLE playlist ADD COLUMN importSourceId TEXT",
+        "CREATE UNIQUE INDEX IF NOT EXISTS `index_playlist_importSourceId` ON `playlist` (`importSourceId`)",
+    )
+
+internal val MIGRATION_68_70_SQL =
+    listOf(
+        "ALTER TABLE event ADD COLUMN utcOffsetMinutes INTEGER",
+        "ALTER TABLE playlist_song_map ADD COLUMN pendingAccountKey TEXT",
+    )
 
 internal val MIGRATION_67_68_SQL =
     listOf(

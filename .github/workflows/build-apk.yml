@@ -42,7 +42,7 @@ jobs:
         working-directory: Melogist-source
         # "bash" (not the default shell) turns on pipefail, so a Gradle failure is not hidden by tee.
         shell: bash
-        run: ./gradlew :androidApp:assembleStandardDebug --no-daemon --continue --console=plain -Pkotlin.compiler.runViaBuildToolsApi=false 2>&1 | tee ../build.log
+        run: ./gradlew :androidApp:assembleStandardDebug --no-daemon --continue --console=plain 2>&1 | tee ../build.log
 
       - uses: actions/upload-artifact@v4
         with:
