@@ -84,7 +84,9 @@ jobs:
           (cd Melogist-source && ./gradlew :shared:compileAndroidMain :androidApp:compileStandardDebugKotlin --no-daemon --continue --console=plain --info \
             -Pkotlin.internal.compiler.arguments.log.level=warning > ../info.log 2>&1 || true)
           python3 .github/replay-kotlin.py info.log > replay.log 2>&1 || true
-          annotate "$(head -c 60000 replay.log)"
+          # GitHub cuts an annotation at 4 KB, so the list is spread over several.
+          grep -v ' arguments: ' replay.log | sed 's#^com/raza/melogist/##; s#: error: # #; s#unresolved reference#?#' | split -C 3800 - replay-part-
+          for part in $(ls replay-part-* | head -7); do annotate "$(cat "$part")"; done
           annotate "$(python3 .github/list-problems.py Melogist-source/build/reports/problems/problems-report.html 2>&1 || ls -R Melogist-source/build/reports 2>&1 | head -40)"
           annotate "$(awk '/went wrong/{on=1} /^\* Try/{on=0} on' <<< "$log" | grep -v '^ *Kotlin compiler error$' | sed "s#$PWD/##g; s#^ *##" | cut -c1-240 | head -300)"
           annotate "$(grep -A6 -E 'Test.*FAILED|Exception|AssertionError' test.log 2>/dev/null | cut -c1-240 | head -60)"
