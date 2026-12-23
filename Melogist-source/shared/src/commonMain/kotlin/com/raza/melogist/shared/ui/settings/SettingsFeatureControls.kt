@@ -461,6 +461,9 @@ private fun lyricsProviderDescription(provider: LyricsProvider): String =
             LyricsProvider.QQ -> Res.string.lyrics_provider_qq_description
             LyricsProvider.LYRICSPLUS -> Res.string.lyrics_provider_lyrics_plus_description
             LyricsProvider.SIMPMUSIC -> Res.string.lyrics_provider_simpmusic_description
+            LyricsProvider.BINILYRICS -> Res.string.lyrics_provider_bini_lyrics_description
+            LyricsProvider.PORTATO -> Res.string.lyrics_provider_portato_description
+            LyricsProvider.GENIUS -> Res.string.lyrics_provider_genius_description
             else -> Res.string.lyrics_provider_unknown_description
         },
     )

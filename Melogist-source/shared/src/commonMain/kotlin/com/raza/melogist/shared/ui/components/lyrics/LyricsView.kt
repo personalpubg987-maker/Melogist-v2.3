@@ -155,6 +155,7 @@ private const val LYRICS_ANCHOR_RATIO = 0.5f
 private const val MAX_PRE_CENTER_STAGGER_LINES = 4
 private const val LYRICS_TEXT_MEASURER_CACHE_SIZE = 384
 private const val PENDING_SEEK_TIMEOUT_MS = 650L
+private const val MANUAL_SCROLL_IDLE_MS = 3_000L
 internal val LocalCompactPlayerLyrics = staticCompositionLocalOf { false }
 private val LYRICS_FADE_TOP_DP = 130.dp
 private val LYRICS_FADE_BOTTOM_DP = 160.dp
@@ -646,6 +647,17 @@ fun LyricsView(
         remember(lazyListState, scrollInCode, isDragged) {
             derivedStateOf { isDragged.value || (lazyListState.isScrollInProgress && !scrollInCode.value) }
         }
+
+    // Reading ahead pauses the follow scroll; it resumes once the list has been left alone for a while.
+    LaunchedEffect(isAutoScrollEnabled, isSelectionMode, isManualScrolling, isLrcSynced) {
+        if (isAutoScrollEnabled || isSelectionMode || !isLrcSynced || !Settings.shared.lyricsAutoScroll) return@LaunchedEffect
+        snapshotFlow { isManualScrolling.value }.collectLatest { scrolling ->
+            if (!scrolling) {
+                delay(MANUAL_SCROLL_IDLE_MS.milliseconds)
+                isAutoScrollEnabled = true
+            }
+        }
+    }
 
     val manualScrollConnection =
         remember(currentSongKey, lyrics, isSelectionMode) {

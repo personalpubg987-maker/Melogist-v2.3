@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
+import com.raza.melogist.shared.api.lyrics.LyricsEngineBridge
 import com.raza.melogist.shared.generated.resources.Res
 import com.raza.melogist.shared.generated.resources.brand_better_lyrics
 import com.raza.melogist.shared.generated.resources.brand_kugou
@@ -52,6 +53,9 @@ import com.raza.melogist.shared.generated.resources.brand_simpmusic
 import com.raza.melogist.shared.generated.resources.brand_unison
 import com.raza.melogist.shared.generated.resources.choose_lyrics
 import com.raza.melogist.shared.generated.resources.close
+import com.raza.melogist.shared.generated.resources.brand_bini_lyrics
+import com.raza.melogist.shared.generated.resources.brand_genius
+import com.raza.melogist.shared.generated.resources.brand_portato
 import com.raza.melogist.shared.generated.resources.collapse
 import com.raza.melogist.shared.generated.resources.collapsed
 import com.raza.melogist.shared.generated.resources.expand
@@ -63,6 +67,7 @@ import com.raza.melogist.shared.generated.resources.lyrics_capability_line_unsyn
 import com.raza.melogist.shared.generated.resources.lyrics_capability_unsynced
 import com.raza.melogist.shared.generated.resources.lyrics_provider_user
 import com.raza.melogist.shared.generated.resources.lyrics_providers_loading
+import com.raza.melogist.shared.generated.resources.lyrics_source_not_found
 import com.raza.melogist.shared.generated.resources.lyrics_timing_line_synced
 import com.raza.melogist.shared.generated.resources.lyrics_timing_unsynced
 import com.raza.melogist.shared.generated.resources.lyrics_timing_word_synced
@@ -159,6 +164,28 @@ fun LyricsProviderDialog(
                                         }
                                     }
                                 }
+                            }
+                        }
+                    }
+                    val missing =
+                        groups.filter { !it.loading && !it.hasResults && LyricsEngineBridge.current?.supports(it.provider) == true }
+                    missing.forEach { group ->
+                        key(group.provider) {
+                            Row(
+                                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    lyricsProviderName(group.provider),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Text(
+                                    stringResource(Res.string.lyrics_source_not_found),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
                             }
                         }
                     }
@@ -301,6 +328,9 @@ internal fun lyricsProviderName(provider: LyricsProvider): String =
             LyricsProvider.NETEASE -> Res.string.brand_netease_cloud_music
             LyricsProvider.QQ -> Res.string.brand_qq_music
             LyricsProvider.LYRICSPLUS -> Res.string.brand_lyrics_plus
+            LyricsProvider.BINILYRICS -> Res.string.brand_bini_lyrics
+            LyricsProvider.PORTATO -> Res.string.brand_portato
+            LyricsProvider.GENIUS -> Res.string.brand_genius
             LyricsProvider.SIMPMUSIC -> Res.string.brand_simpmusic
             LyricsProvider.AUTO -> error("Provider is not in the manual source list: $provider")
         },

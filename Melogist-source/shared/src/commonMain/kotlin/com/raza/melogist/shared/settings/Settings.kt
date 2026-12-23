@@ -160,7 +160,10 @@ import com.raza.melogist.shared.constants.LyricsPlusLighterKey
 import com.raza.melogist.shared.constants.LyricsProgressiveBlurKey
 import com.raza.melogist.shared.constants.LyricsShareImageStyleKey
 import com.raza.melogist.shared.constants.LyricsShowOriginalLyricsKey
+import com.raza.melogist.shared.constants.LyricsBiniLyricsEnabledKey
+import com.raza.melogist.shared.constants.LyricsGeniusEnabledKey
 import com.raza.melogist.shared.constants.LyricsNetEaseEnabledKey
+import com.raza.melogist.shared.constants.LyricsPortatoEnabledKey
 import com.raza.melogist.shared.constants.LyricsPlusEnabledKey
 import com.raza.melogist.shared.constants.LyricsQqMusicEnabledKey
 import com.raza.melogist.shared.constants.LyricsSimpMusicEnabledKey
@@ -624,6 +627,9 @@ class Settings(
     var lyricsNetEaseEnabled by preference(LyricsNetEaseEnabledKey, true)
     var lyricsQqMusicEnabled by preference(LyricsQqMusicEnabledKey, true)
     var lyricsLyricsPlusEnabled by preference(LyricsPlusEnabledKey, true)
+    var lyricsBiniLyricsEnabled by preference(LyricsBiniLyricsEnabledKey, true)
+    var lyricsPortatoEnabled by preference(LyricsPortatoEnabledKey, true)
+    var lyricsGeniusEnabled by preference(LyricsGeniusEnabledKey, true)
     val orderedLyricsProviders: List<LyricsProvider> by derivedStateOf {
         LyricsProvider.parseUserOrderFromStoredCsv(lyricsProviderOrder)
     }
@@ -636,6 +642,9 @@ class Settings(
             if (lyricsNetEaseEnabled) add(LyricsProvider.NETEASE)
             if (lyricsQqMusicEnabled) add(LyricsProvider.QQ)
             if (lyricsLyricsPlusEnabled) add(LyricsProvider.LYRICSPLUS)
+            if (lyricsBiniLyricsEnabled) add(LyricsProvider.BINILYRICS)
+            if (lyricsPortatoEnabled) add(LyricsProvider.PORTATO)
+            if (lyricsGeniusEnabled) add(LyricsProvider.GENIUS)
         }
     }
 
@@ -671,6 +680,18 @@ class Settings(
 
             LyricsProvider.LYRICSPLUS -> {
                 lyricsLyricsPlusEnabled = enabled
+            }
+
+            LyricsProvider.BINILYRICS -> {
+                lyricsBiniLyricsEnabled = enabled
+            }
+
+            LyricsProvider.PORTATO -> {
+                lyricsPortatoEnabled = enabled
+            }
+
+            LyricsProvider.GENIUS -> {
+                lyricsGeniusEnabled = enabled
             }
 
             else -> {

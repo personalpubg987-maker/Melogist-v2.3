@@ -24,7 +24,10 @@ internal fun playbackTargetBufferBytes(hasVideo: Boolean): Int =
         16 * 1024 * 1024
     }
 
-internal fun createPlaybackLoadControl(bufferForPlaybackMs: Int = 1_000): DefaultLoadControl = PlaybackLoadControl(bufferForPlaybackMs)
+internal fun createPlaybackLoadControl(
+    bufferForPlaybackMs: Int = 1_000,
+    bufferForPlaybackAfterRebufferMs: Int = 5_000,
+): DefaultLoadControl = PlaybackLoadControl(bufferForPlaybackMs, bufferForPlaybackAfterRebufferMs)
 
 private class PlaybackLoadControl(
     bufferForPlaybackMs: Int,
@@ -38,7 +41,7 @@ private class PlaybackLoadControl(
         8_000,
         bufferForPlaybackMs,
         12_000,
-        5_000,
+        bufferForPlaybackAfterRebufferMs,
         C.LENGTH_UNSET,
         false,
         false,
@@ -64,17 +67,18 @@ private class PlaybackLoadControl(
         trackSelections: Array<out ExoTrackSelection?>,
     ) {
         val windowIndex = parameters.timeline.getPeriodByUid(parameters.mediaPeriodId.periodUid, Timeline.Period()).windowIndex
-        val uri =
+        val scheme =
             parameters.timeline
                 .getWindow(windowIndex, Timeline.Window())
                 .mediaItem.localConfiguration
                 ?.uri
                 ?.scheme
         audioBudget = OptPolicy.bufferTarget(false, playbackTargetBufferBytes(false), OptPolicy.lowRam, OptPolicy.active(OptPolicy.bytes))
+        usesVideoTracks = trackSelections.any { it?.trackGroup?.type == C.TRACK_TYPE_VIDEO }
         usesAudioBursts = OptPolicy.active(OptPolicy.bursts) &&
             scheme in listOf("http", "https") &&
             trackSelections.any { it?.trackGroup?.type == C.TRACK_TYPE_AUDIO } &&
-            !hasVideoTrack
+            !usesVideoTracks
         loadingAudioBurst = false
         super.onTracksSelected(parameters, trackGroups, trackSelections)
     }

@@ -6077,4 +6077,11 @@
     <string name="brand_lyrics_plus" translatable="false">LyricsPlus</string>
     <string name="lyrics_provider_netease_description">Word and line synced lyrics from the NetEase Cloud Music catalogue; strongest for Chinese, Japanese and Korean releases</string>
     <string name="lyrics_provider_qq_description">Line synced lyrics from the QQ Music catalogue with song length matching</string>
+    <string name="brand_bini_lyrics" translatable="false">BiniLyrics</string>
+    <string name="brand_portato" translatable="false">BetterLyrics Portato</string>
+    <string name="brand_genius" translatable="false">Genius</string>
+    <string name="lyrics_provider_bini_lyrics_description">Community lyrics with word timing</string>
+    <string name="lyrics_provider_portato_description">Word-synced lyrics from the BetterLyrics Portato service</string>
+    <string name="lyrics_provider_genius_description">Plain lyrics from Genius, used when no synced lyrics are found</string>
+    <string name="lyrics_source_not_found">Not found</string>
 </resources>

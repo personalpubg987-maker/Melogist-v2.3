@@ -6,6 +6,7 @@ import com.raza.melogist.shared.api.lyrics.AiModelCatalog
 import com.raza.melogist.shared.api.lyrics.AiProviderPresets
 import com.raza.melogist.shared.api.lyrics.LyprioLyricsProvider
 import com.raza.melogist.shared.api.lyrics.LyricsAiResult
+import com.raza.melogist.shared.api.lyrics.LyricsEngineBridge
 import com.raza.melogist.shared.api.lyrics.LyricsFetcher
 import com.raza.melogist.shared.api.lyrics.LyricsTranslationClient
 import com.raza.melogist.shared.api.lyrics.LyricsTranslationFailure
@@ -491,10 +492,21 @@ class LyricsRepository(
 
         // Offline, provider requests only time out; keep what is saved and cache no miss.
         if (!isOnline()) return finalResult
+        val engine = LyricsEngineBridge.current
+        val engineProviders = engine?.let { providers.filter(it::supports) }.orEmpty()
+        val engineResult =
+            if (engine != null && engineProviders.isNotEmpty()) {
+                engine.lyricsFor(title, artist, album, duration, lookupVideoId, engineProviders)
+            } else {
+                null
+            }
+        if (engineResult != null) acceptFetch(ProviderLyricsFetch(listOf(engineResult)), providerPriority(engineResult.provider, providers))
+        // The original sources stay as the fallback for songs the engine has nothing for.
+        val fallbackProviders = if (engineResult == null) providers else emptyList()
         val registry = lyricsClient as? com.raza.melogist.shared.api.lyrics.LyricsClient
-        if (registry != null && providers.none { registry.enabled(it) && it!=LyricsProvider.USER }) return finalResult
+        if (engineResult == null && registry != null && providers.none { registry.enabled(it) && it!=LyricsProvider.USER }) return finalResult
 
-        for ((index, provider) in providers.withIndex()) {
+        for ((index, provider) in fallbackProviders.withIndex()) {
             if (registry != null && !registry.enabled(provider)) continue
             currentCoroutineContext().ensureActive()
             if (bestTimingKind >= preferredTiming && index >= bestProviderIndex) continue
@@ -634,6 +646,10 @@ class LyricsRepository(
             withTimeoutOrNull(
                 (if (provider == LyricsProvider.LYPRIO) LyprioLyricsProvider.SEARCH_TIMEOUT_MS else PROVIDER_TIMEOUT_MS).milliseconds,
             ) {
+                val engine = LyricsEngineBridge.current?.takeIf { allSources && it.supports(provider) }
+                engine?.lyricsFor(title, artist, album, duration, normalizedVideoId, listOf(provider))?.let {
+                    return@withTimeoutOrNull ProviderLyricsFetch(listOf(it))
+                }
                 ProviderLyricsFetch(
                     lyrics =
                         if (allSources) {

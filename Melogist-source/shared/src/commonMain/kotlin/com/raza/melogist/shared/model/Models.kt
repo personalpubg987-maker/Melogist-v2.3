@@ -571,29 +571,37 @@ enum class LyricsProvider {
     NETEASE,
     QQ,
     LYRICSPLUS,
+    BINILYRICS,
+    PORTATO,
+    GENIUS,
     ;
 
     companion object {
         val userConfigurable: List<LyricsProvider> =
             listOf(
-                LYPRIO,
+                // The engine's automatic order: word-timed sources first, then line-timed, then plain text.
                 LRCRED,
-                LRCLIB,
+                BINILYRICS,
                 BETTERLYRICS,
+                PORTATO,
+                LYRICSPLUS,
                 UNISON,
-                KUGOU,
-                PAXSENIX,
-                LIMUSIC,
                 YOUTUBESUBTITLE,
                 YOUTUBE,
-                SIMPMUSIC,
+                KUGOU,
+                LRCLIB,
+                GENIUS,
                 NETEASE,
                 QQ,
-                LYRICSPLUS,
+                LYPRIO,
+                PAXSENIX,
+                LIMUSIC,
+                SIMPMUSIC,
             )
 
         // Stored provider lists predate these sources, so each has its own switch instead of reading as disabled.
-        val separatelyEnabled: Set<LyricsProvider> = setOf(YOUTUBESUBTITLE, YOUTUBE, SIMPMUSIC, NETEASE, QQ, LYRICSPLUS)
+        val separatelyEnabled: Set<LyricsProvider> =
+            setOf(YOUTUBESUBTITLE, YOUTUBE, SIMPMUSIC, NETEASE, QQ, LYRICSPLUS, BINILYRICS, PORTATO, GENIUS)
 
         // Removed providers, as named in stored settings and saved lyrics.
         private const val RETIRED_LYRICSPLUS = "LYRICSPLUS"
@@ -632,6 +640,9 @@ enum class LyricsProvider {
                 "NetEase", "Netease", "netease" -> NETEASE
                 "QQ", "QQ Music", "QQMusic", "qq" -> QQ
                 "LyricsPlus", "Lyrics Plus", "lyricsplus" -> LYRICSPLUS
+                "BiniLyrics" -> BINILYRICS
+                "Portato" -> PORTATO
+                "Genius" -> GENIUS
                 else -> null
             }
         }

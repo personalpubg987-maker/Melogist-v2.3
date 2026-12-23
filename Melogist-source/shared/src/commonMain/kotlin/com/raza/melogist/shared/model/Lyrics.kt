@@ -135,6 +135,11 @@ fun lyricsProviderUrl(
 ): String? {
     val id = sourceId?.takeIf { it.isNotBlank() } ?: return null
     return when {
+        // Engine sources save the page they want credited as the source id.
+        id.startsWith("https://") -> {
+            id
+        }
+
         isUnisonLyrics(provider, lyricSource) && UNISON_VIDEO_ID.matches(id) -> {
             "https://unison.betterlyrics.org/song/$id"
         }
@@ -204,6 +209,10 @@ val LyricsProvider.supportedTimingKinds: Set<LyricsTimingKind>
                 emptySet()
             }
 
+            LyricsProvider.GENIUS -> {
+                setOf(LyricsTimingKind.UNSYNCED)
+            }
+
             LyricsProvider.KUGOU -> {
                 setOf(LyricsTimingKind.LINE_SYNCED)
             }
@@ -213,7 +222,7 @@ val LyricsProvider.supportedTimingKinds: Set<LyricsTimingKind>
             }
 
             LyricsProvider.USER, LyricsProvider.LYPRIO, LyricsProvider.UNISON, LyricsProvider.LIMUSIC,
-            LyricsProvider.LYRICSPLUS, LyricsProvider.NETEASE, LyricsProvider.QQ,
+            LyricsProvider.LYRICSPLUS, LyricsProvider.NETEASE, LyricsProvider.QQ, LyricsProvider.BINILYRICS, LyricsProvider.PORTATO,
             -> {
                 setOf(LyricsTimingKind.LINE_SYNCED, LyricsTimingKind.WORD_SYNCED, LyricsTimingKind.UNSYNCED)
             }

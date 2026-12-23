@@ -120,6 +120,11 @@ class LyricsClient(
                 null
             }
 
+            // Only the engine speaks to these.
+            LyricsProvider.BINILYRICS, LyricsProvider.PORTATO, LyricsProvider.GENIUS -> {
+                null
+            }
+
             LyricsProvider.LYPRIO -> {
                 val lyprio = checkNotNull(lyprioLyricsProvider) { "Lyprio is not configured" }
                 lyprio.getLyrics(title, artist, duration, album, videoId)

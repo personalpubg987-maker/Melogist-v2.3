@@ -49,9 +49,10 @@ jobs:
         shell: bash
         run: |
           # One annotation holding everything: GitHub keeps only ten annotations per step.
-          lines=$(grep -hE '^e: |FAILED|went wrong|^> |^Caused by' build.log test.log 2>/dev/null | cut -c1-400 | head -120 || true)
-          lines=${lines//'%'/%25}
-          echo "::error::${lines//$'\n'/%0A}"
+          annotate() { local text=${1//'%'/%25}; [ -z "$1" ] || echo "::error::${text//$'\n'/%0A}"; }
+          log=$(cat build.log test.log 2>/dev/null | grep -vE '^w: |^warning|^$' || true)
+          annotate "$(grep -E '^e: |^error:|\.(kt|java|xml|kts):.*error' <<< "$log" | sed "s#file://$PWD/##" | cut -c1-300 | head -100)"
+          annotate "$(grep -A12 -E 'went wrong|^Caused by|FAILED' <<< "$log" | grep -vE '^> Task .*(UP-TO-DATE|NO-SOURCE|SKIPPED)$' | cut -c1-300 | tail -100)"
 
       - uses: actions/upload-artifact@v4
         with:

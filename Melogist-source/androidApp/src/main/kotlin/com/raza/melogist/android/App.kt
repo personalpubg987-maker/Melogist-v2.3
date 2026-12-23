@@ -67,6 +67,8 @@ import com.raza.melogist.android.widget.TurntableWidgetReceiver
 import com.raza.melogist.android.widget.WidgetThemeConfig
 import com.raza.melogist.shared.api.lastfm.LastFM
 import com.raza.melogist.shared.api.lastfm.LastFmGalleryBrowser
+import com.raza.melogist.shared.api.lyrics.LyricsEngineBridge
+import com.raza.melogist.shared.api.lyrics.LyricsPlatform
 import com.raza.melogist.shared.auth.AuthManager
 import com.raza.melogist.shared.db.MusicDatabase
 import com.raza.melogist.shared.db.checkAndroidDatabaseVersion
@@ -361,6 +363,8 @@ class App :
         }
 
         val koinStart = SystemClock.elapsedRealtime()
+        LyricsPlatform.current = AndroidLyrics(this)
+        LyricsEngineBridge.current = AndroidLyricsEngine()
         startKoin {
             androidContext(this@App)
             modules(coreModule, sharedModule, appModule { legacyInstallation })
@@ -402,13 +406,6 @@ class App :
             Timber.plant(Timber.DebugTree())
         }
 
-        val koinStart = SystemClock.elapsedRealtime()
-        com.raza.melogist.shared.api.lyrics.LyricsPlatform.current = AndroidLyrics(this)
-        startKoin {
-            androidContext(this@App)
-            modules(coreModule, sharedModule, appModule)
-        }
-        Timber.tag(TAG).d("Koin init complete elapsed=%dms", SystemClock.elapsedRealtime() - koinStart)
         CarLights.start(
             context = this,
             applicationScope = get<CoroutineScope>(),
