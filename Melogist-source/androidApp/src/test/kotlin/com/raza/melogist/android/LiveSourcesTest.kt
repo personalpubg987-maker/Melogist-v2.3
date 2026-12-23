@@ -58,17 +58,18 @@ class LiveSourcesTest {
 
     private suspend fun tryMedia(source: MediaSource): String {
         var problem = "no match"
-        for (song in songs) {
-            val started = System.nanoTime()
-            try {
-                val handle = withTimeoutOrNull(15_000) { source.resolve(song) } ?: continue
-                val ms = (System.nanoTime() - started) / 1_000_000
-                return "${source.id}: OK ${handle.mimeType} ${handle.qualityKbps ?: handle.height} in $ms ms (${song.title})"
-            } catch (error: Exception) {
-                problem = "${error::class.simpleName}: ${error.message?.take(120)}"
+        val found =
+            songs.mapNotNull { song ->
+                val started = System.nanoTime()
+                try {
+                    val handle = withTimeoutOrNull(15_000) { source.resolve(song) } ?: return@mapNotNull null
+                    "${song.title} ${handle.qualityKbps ?: handle.height ?: ""} ${(System.nanoTime() - started) / 1_000_000} ms"
+                } catch (error: Exception) {
+                    problem = "${error::class.simpleName}: ${error.message?.take(120)}"
+                    null
+                }
             }
-        }
-        return "${source.id}: $problem"
+        return "${source.id}: " + if (found.isEmpty()) problem else "OK ${found.size}/${songs.size} (${found.joinToString()})"
     }
 
     private companion object {

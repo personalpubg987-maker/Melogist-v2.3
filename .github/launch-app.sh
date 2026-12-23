@@ -28,13 +28,13 @@ for _ in $(seq 1 22); do
 done
 notice "setup:$(cut -c1-3000 <<< "$steps")"
 screen setup
-adb shell am start -a android.intent.action.VIEW -d 'https://music.youtube.com/watch?v=4NRXx6U8ABQ' $app > /dev/null
+notice "search: $(adb shell "am start -a android.media.action.MEDIA_PLAY_FROM_SEARCH --es query 'Tum Hi Ho Arijit Singh' $app" 2>&1 | tail -2)"
 for second in 15 30 60; do
   sleep $((second == 15 ? 15 : second / 2))
   notice "after ${second}s: $(adb shell dumpsys media_session | tr -d '\r' | grep -A25 "package=$app" | grep -E 'state=Playback|description=' | cut -c1-300 | head -4)"
 done
 screen player
-python3 .github/tap.py 'Blinding Lights (Official Video)' 'Blinding Lights'; sleep 5
+python3 .github/tap.py 'Tum Hi Ho' 'Tum Hi Ho (From "Aashiqui 2")'; sleep 5
 screen fullplayer
 python3 .github/tap.py 'Lyrics' 'Show lyrics'; sleep 6
 screen lyrics
