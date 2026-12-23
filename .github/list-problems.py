@@ -5,10 +5,19 @@ import re
 import sys
 
 page = open(sys.argv[1], encoding="utf-8").read()
-data = re.search(r"//\s*begin-report-data\s*(.*?)\s*//\s*end-report-data", page, re.S)
-if data is None:
-    sys.exit(f"No report data in {len(page)} characters: {page[-600:]}")
-report = json.loads(data.group(1))
+report = None
+decoder = json.JSONDecoder()
+for start in (match.start() for match in re.finditer(r"\{\s*\"", page)):
+    try:
+        found, _ = decoder.raw_decode(page[start:])
+    except ValueError:
+        continue
+    if "diagnostics" in found:
+        report = found
+        break
+if report is None:
+    tags = [page[match.start():match.start() + 300] for match in re.finditer(r"<script", page)]
+    sys.exit(f"No report data in {len(page)} characters; scripts: {tags}")
 if not report.get("diagnostics"):
     print("No diagnostics in the report:", json.dumps(report)[:1500])
 
