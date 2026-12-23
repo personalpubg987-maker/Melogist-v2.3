@@ -23,10 +23,10 @@ if [ -z "$(adb shell pidof $app)" ] || [ -n "$(crashes)" ]; then
 fi
 steps=
 for _ in $(seq 1 22); do
-  tapped=$(python3 .github/tap.py 'Wait' 'Begin setup' 'Finish setup' 'Finish' 'Start listening' 'Get started' 'Done' 'Skip' 'Skip for now' 'Not now' 'Continue' 'Next' 'Allow' 'While using the app' 'OK') || { steps+=" [$tapped]"; break; }
+  tapped=$(python3 .github/tap.py 'Wait' 'Begin setup' 'Finish setup' 'Finish' 'Start listening' 'Get started' 'Done' 'Skip' 'Skip for now' 'Not now' 'Continue' 'Next' 'No' 'Allow' 'While using the app' 'OK') || { steps+=" [$tapped]"; break; }
   steps+=" $tapped;"; sleep 3
 done
-notice "setup:$(cut -c1-1200 <<< "$steps")"
+notice "setup:$(cut -c1-3000 <<< "$steps")"
 screen setup
 adb shell am start -a android.intent.action.VIEW -d 'https://music.youtube.com/watch?v=4NRXx6U8ABQ' $app > /dev/null
 for second in 15 30 60; do

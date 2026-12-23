@@ -42,6 +42,9 @@ jobs:
         working-directory: Melogist-source
         # "bash" (not the default shell) turns on pipefail, so a Gradle failure is not hidden by tee.
         shell: bash
+        env:
+          # Optional free key from developer.jamendo.com; without it that source stays off.
+          JAMENDO_CLIENT_ID: ${{ secrets.JAMENDO_CLIENT_ID }}
         run: ./gradlew :androidApp:assembleStandardDebug --no-daemon --continue --console=plain 2>&1 | tee ../build.log
 
       - uses: actions/upload-artifact@v4
@@ -60,7 +63,7 @@ jobs:
           LIVE_REPORT: ${{ github.workspace }}/live.txt
         run: |
           ./gradlew :androidApp:testStandardDebugUnitTest --no-daemon --continue \
-            --tests 'com.ktmusic.lyrics.*' --tests '*.AudioEngineTest' --tests '*.AndroidLyricsEngineTest' --tests '*.LiveSourcesTest' --tests '*.SourceProbeTest' \
+            --tests 'com.ktmusic.lyrics.*' --tests '*.AudioEngineTest' --tests '*.AndroidLyricsEngineTest' --tests '*.LiveSourcesTest' \
             2>&1 | tee ../test.log
 
       - name: Summarize tests and live sources
@@ -71,7 +74,6 @@ jobs:
           notice "$(grep -h -o '<testsuite name="[^"]*" tests="[0-9]*" skipped="[0-9]*" failures="[0-9]*" errors="[0-9]*"' \
             Melogist-source/androidApp/build/test-results/testStandardDebugUnitTest/*.xml 2>/dev/null || true)"
           notice "$(cat live.txt 2>/dev/null || true)"
-          notice "$(head -c 3900 live.txt.probe 2>/dev/null || true)"
 
       - name: Report errors
         if: always() && (failure() || steps.tests.outcome == 'failure')

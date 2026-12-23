@@ -80,10 +80,10 @@ class JioSaavnSource(
                 .string
                 ?.asHttps()
                 ?.takeIf { it.startsWith("https://") } ?: return null
-        val size = http.mediaSize(url) ?: return null
+        val size = http.mediaSize(url, headers) ?: return null
         if (!query.isWholeSong(size, 96)) return null
         val expires = Regex("[?&]Expires=(\\d+)").find(url)?.groupValues?.get(1)?.toLongOrNull()?.times(1_000)
-        return StreamHandle(url, id, "audio/mp4", 128, expires ?: inHours(1))
+        return StreamHandle(url, id, "audio/mp4", 128, expires ?: inHours(1), headers)
     }
 
     private companion object {
