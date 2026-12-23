@@ -29,6 +29,7 @@ import kotlinx.serialization.json.*
 import kotlin.concurrent.Volatile
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeMark
 
 @Serializable
 data class DiscordUser(
@@ -322,7 +323,8 @@ object DiscordRpcManager {
         if (!isPlaying) return clear()
         val samePending =
             pendingActivity?.let { it.songId == songId && it.status == status && sameDiscordActivity(it.activity, activity) } == true
-        pendingActivity = PendingActivity(activity, songId, isPlaying, status)
+        val pending = PendingActivity(activity, songId, isPlaying, status)
+        pendingActivity = pending
         playbackActive.value = true
         if (!ready) return false
 
@@ -348,10 +350,10 @@ object DiscordRpcManager {
         val allCached = (largeImageUrl == null || largeCached != null) && (smallImageUrl == null || smallCached != null)
 
         if (allCached && (largeImageUrl != null || smallImageUrl != null)) {
-            return sendPresence(pending, activityUrl, largeCached, smallCached, buttons, force, expiresAt)
+            return sendPresence(pending, activityUrl, largeCached, smallCached, buttons, force)
         }
 
-        val queued = sendPresence(pending, activityUrl, largeCached, smallCached, buttons, force, expiresAt)
+        val queued = sendPresence(pending, activityUrl, largeCached, smallCached, buttons, force)
 
         if (!currentActivityHadImages || accessToken == null || (samePending && imageResolutionJob?.isActive == true)) return queued
 
@@ -370,7 +372,7 @@ object DiscordRpcManager {
                     val latest = pendingActivity ?: return@launch
                     if (latest.songId != songId || latest.status != status || !sameDiscordActivity(latest.activity, activity)) return@launch
                     if (newLarge != sentLarge || newSmall != sentSmall) {
-                        sendPresence(latest, activityUrl, newLarge, newSmall, buttons, expiresAt = expiresAt)
+                        sendPresence(latest, activityUrl, newLarge, newSmall, buttons)
                         sentLarge = newLarge
                         sentSmall = newSmall
                     }

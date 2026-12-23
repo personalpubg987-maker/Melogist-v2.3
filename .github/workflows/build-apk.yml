@@ -80,5 +80,7 @@ jobs:
           annotate() { local text=${1//'%'/%25}; [ -z "$1" ] || echo "::error::${text//$'\n'/%0A}"; }
           log=$(cat build.log test.log 2>/dev/null | grep -vE '^w: |^warning|^$' || true)
           annotate "$(grep -E '^e: |^error:|\.(kt|java|xml|kts):.*error' <<< "$log" | sed "s#file://$PWD/##" | cut -c1-300 | head -100)"
+          # Gradle prints only the first Kotlin error; its problems report has them all.
+          annotate "$(python3 .github/list-problems.py Melogist-source/build/reports/problems/problems-report.html || true)"
           annotate "$(awk '/went wrong/{on=1} /^\* Try/{on=0} on' <<< "$log" | grep -v '^ *Kotlin compiler error$' | sed "s#$PWD/##g; s#^ *##" | cut -c1-240 | head -300)"
           annotate "$(grep -A6 -E 'Test.*FAILED|Exception|AssertionError' test.log 2>/dev/null | cut -c1-240 | head -60)"
