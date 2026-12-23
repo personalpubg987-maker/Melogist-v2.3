@@ -7,7 +7,6 @@
 
 package com.raza.melogist.shared.ui.player
 
-import com.raza.melogist.shared.settings.PerformancePolicy as OptPolicy
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -153,6 +152,7 @@ import com.raza.melogist.shared.playback.LocalPlayerSession
 import com.raza.melogist.shared.playback.PlaybackSeekSource
 import com.raza.melogist.shared.playback.SleepTimerState
 import com.raza.melogist.shared.repository.isLocalLyricsProvider
+import com.raza.melogist.shared.settings.PerformancePolicy as OptPolicy
 import com.raza.melogist.shared.settings.PlayerBackgroundStyle
 import com.raza.melogist.shared.settings.PlayerType
 import com.raza.melogist.shared.settings.Settings
@@ -172,6 +172,7 @@ import com.raza.melogist.shared.ui.components.classicPlayerControlContainerColor
 import com.raza.melogist.shared.ui.components.classicPlayerControlContentColor
 import com.raza.melogist.shared.ui.components.expressiveEntrance
 import com.raza.melogist.shared.ui.components.formatSleepTimerRemaining
+import com.raza.melogist.shared.ui.components.isLightPlayerAppTheme
 import com.raza.melogist.shared.ui.components.lyrics.ActiveLyricsLineContent
 import com.raza.melogist.shared.ui.components.lyrics.LocalCompactPlayerLyrics
 import com.raza.melogist.shared.ui.components.lyrics.LyricsOffsetEditor
@@ -180,8 +181,13 @@ import com.raza.melogist.shared.ui.components.lyrics.contextLyricsText
 import com.raza.melogist.shared.ui.components.lyrics.rememberCaptionLyricsPositionState
 import com.raza.melogist.shared.ui.components.lyrics.resolveLyricsTextColor
 import com.raza.melogist.shared.ui.components.playbackMarquee
+import com.raza.melogist.shared.ui.components.playerAccentContainerColor
+import com.raza.melogist.shared.ui.components.playerAccentContentColor
 import com.raza.melogist.shared.ui.components.playerBottomButtonOrder
 import com.raza.melogist.shared.ui.components.playerControlBlend
+import com.raza.melogist.shared.ui.components.playerControlContentColor
+import com.raza.melogist.shared.ui.components.playerInactiveControlContainerColor
+import com.raza.melogist.shared.ui.components.playerOnAccentContentColor
 import com.raza.melogist.shared.ui.components.rememberTrackMarquee
 import com.raza.melogist.shared.ui.components.usesAdaptiveMonochromePlayerControls
 import com.raza.melogist.shared.ui.haptics.HapticEvent
@@ -193,9 +199,9 @@ import com.raza.melogist.shared.ui.tv.tvFocusHighlight
 import com.raza.melogist.shared.ui.utils.verticalScrollWithDrag
 import com.raza.melogist.shared.utils.Logger
 import com.raza.melogist.shared.viewmodels.PlayerViewModel
+import kotlin.math.max
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
-import kotlin.math.max
 
 // Header, metadata, actions, playback controls, fixed bottom row and outer padding.
 private val TabletPlayerChromeHeight = 574.dp

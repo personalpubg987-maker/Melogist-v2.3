@@ -5,19 +5,20 @@ import com.raza.melogist.shared.api.YouTubeRepository
 import com.raza.melogist.shared.db.MusicDatabase
 import com.raza.melogist.shared.db.entities.PlaylistEntity
 import com.raza.melogist.shared.db.entities.PlaylistSongMap
+import com.raza.melogist.shared.db.upsertHistorySong
 import com.raza.melogist.shared.db.upsertHistorySongs
 import com.raza.melogist.shared.db.withDatabaseTransaction
 import com.raza.melogist.shared.model.PlaylistItem
 import com.raza.melogist.shared.model.SongItem
 import com.raza.melogist.shared.model.canEdit
 import com.raza.melogist.shared.playlist.LibraryDeletionTracker
+import kotlin.time.Clock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
-import kotlin.time.Clock
 
 class PlaylistPartiallyUpdatedException(
     val updatedName: String,

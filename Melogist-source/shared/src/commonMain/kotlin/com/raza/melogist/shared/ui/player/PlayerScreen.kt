@@ -7,7 +7,6 @@
 
 package com.raza.melogist.shared.ui.player
 
-import com.raza.melogist.shared.settings.PerformancePolicy as OptPolicy
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.BoundsTransform
@@ -194,6 +193,7 @@ import com.raza.melogist.shared.generated.resources.unlike
 import com.raza.melogist.shared.generated.resources.video
 import com.raza.melogist.shared.playback.LocalPlayerSession
 import com.raza.melogist.shared.playback.SleepTimerState
+import com.raza.melogist.shared.settings.PerformancePolicy as OptPolicy
 import com.raza.melogist.shared.settings.PlayerBackgroundStyle
 import com.raza.melogist.shared.settings.PlayerThumbnailStyle
 import com.raza.melogist.shared.settings.PlayerType
@@ -239,8 +239,13 @@ import com.raza.melogist.shared.ui.components.lyrics.LocalCompactPlayerLyrics
 import com.raza.melogist.shared.ui.components.lyrics.LyricsContrastScrim
 import com.raza.melogist.shared.ui.components.lyrics.LyricsOffsetEditor
 import com.raza.melogist.shared.ui.components.playbackMarquee
+import com.raza.melogist.shared.ui.components.playerAccentContainerColor
+import com.raza.melogist.shared.ui.components.playerAccentContentColor
 import com.raza.melogist.shared.ui.components.playerBottomButtonOrder
 import com.raza.melogist.shared.ui.components.playerControlBlend
+import com.raza.melogist.shared.ui.components.playerControlContentColor
+import com.raza.melogist.shared.ui.components.playerInactiveControlContainerColor
+import com.raza.melogist.shared.ui.components.playerOnAccentContentColor
 import com.raza.melogist.shared.ui.components.rememberBottomSheetState
 import com.raza.melogist.shared.ui.components.rememberTrackMarquee
 import com.raza.melogist.shared.ui.components.sheetBackContent
@@ -257,16 +262,16 @@ import com.raza.melogist.shared.viewmodels.PlayerViewModel
 import com.raza.melogist.shared.youtube.playback.PlaybackEventKind
 import com.raza.melogist.shared.youtube.playback.PlaybackEventLog
 import com.raza.melogist.shared.youtube.playback.PlaybackNetworkStateStore
+import kotlin.math.abs
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import org.jetbrains.compose.resources.stringResource
-import kotlin.math.abs
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.TimeMark
-import kotlin.time.TimeSource
 
 @Composable
 internal fun Modifier.artworkSwipe(
