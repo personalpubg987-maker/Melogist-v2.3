@@ -30,10 +30,11 @@ interface MediaSource {
 
 /**
  * Finds a song at the first service that has it. [sources] are in order of preference and asked [RACE_SIZE] at a
- * time in parallel, so one dead service never costs its full timeout.
+ * time in parallel, so one dead service never holds up the rest.
  */
 class AudioEngine(
     private val sources: List<MediaSource>,
+    private val log: (String) -> Unit = {},
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
     private data class Key(
@@ -55,8 +56,7 @@ class AudioEngine(
                 (cooldownUntil[it.id] ?: 0L) <= now && (rejectedUntil[Key(query, it.id)] ?: 0L) <= now
             }
         for (source in usable) cached(Key(query, source.id))?.let { return it }
-        for (batch in usable.chunked(RACE_SIZE)) race(batch, query)?.let { return it }
-        return null
+        return race(usable, query)
     }
 
     /** Playback of this handle failed or stalled: [resolve] skips its source for this song from now on. */
@@ -79,22 +79,44 @@ class AudioEngine(
             null
         }
 
+    /**
+     * Asks [RACE_SIZE] sources at once and three more whenever those have all answered or [STAGGER_MS] has passed. Slow ones
+     * are not cut off meanwhile: on a poor connection the first to answer may well be from the first group.
+     */
     private suspend fun race(
-        batch: List<MediaSource>,
+        usable: List<MediaSource>,
         query: TrackQuery,
     ): StreamHandle? =
-        coroutineScope {
-            val answers = Channel<StreamHandle?>(batch.size)
-            val jobs = batch.map { source -> launch { answers.send(ask(source, query)) } }
-            try {
-                withTimeoutOrNull(RACE_TIMEOUT_MS) {
-                    var winner: StreamHandle? = null
-                    var remaining = batch.size
-                    while (winner == null && remaining-- > 0) winner = answers.receive()
-                    winner
+        withTimeoutOrNull(RACE_TIMEOUT_MS) {
+            coroutineScope {
+                val answers = Channel<StreamHandle?>(Channel.UNLIMITED)
+                val waiting = ArrayDeque(usable)
+                val jobs = mutableListOf<Job>()
+                var pending = 0
+                try {
+                    while (true) {
+                        repeat(minOf(RACE_SIZE, waiting.size)) {
+                            val source = waiting.removeFirst()
+                            pending++
+                            jobs += launch { answers.send(ask(source, query)) }
+                        }
+                        val winner =
+                            withTimeoutOrNull(if (waiting.isEmpty()) RACE_TIMEOUT_MS else STAGGER_MS) {
+                                var found: StreamHandle? = null
+                                while (found == null && pending > 0) {
+                                    found = answers.receive()
+                                    pending--
+                                }
+                                found
+                            }
+                        if (winner != null) return@coroutineScope winner
+                        if (waiting.isEmpty()) return@coroutineScope null
+                    }
+                    @Suppress("UNREACHABLE_CODE")
+                    null
+                } finally {
+                    jobs.forEach(Job::cancel)
                 }
-            } finally {
-                jobs.forEach(Job::cancel)
             }
         }
 
@@ -109,13 +131,15 @@ class AudioEngine(
         } catch (limited: RateLimitedException) {
             cooldownUntil[source.id] = clock() + limited.retryAfterSec * 1_000
             null
-        } catch (_: Exception) {
+        } catch (error: Exception) {
+            log("${source.id} failed: ${error::class.simpleName} ${error.message?.take(120)}")
             null
         }
 
     private companion object {
         const val RACE_SIZE = 3
-        const val RACE_TIMEOUT_MS = 4_000L
+        const val STAGGER_MS = 2_500L
+        const val RACE_TIMEOUT_MS = 15_000L
         const val EXPIRY_MARGIN_MS = 30_000L
         const val REJECTED_MS = 10 * 60_000L
         const val MAX_HANDLES = 200

@@ -24,6 +24,7 @@ import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import timber.log.Timber
 import kotlin.time.Instant
 
 private const val PROFILE_PREFIX = "alternate-"
@@ -40,8 +41,8 @@ internal class FailoverStreamResolver(
     private val delegate: StreamResolver,
 ) : StreamResolver by delegate {
     private val http by lazy { SourceHttp(createHttpClient(), sharedOkHttpClient, APP_USER_AGENT) }
-    private val audio by lazy { AudioEngine(audioSources(http, BuildConfig.JAMENDO_CLIENT_ID)) }
-    private val video by lazy { AudioEngine(videoSources(http)) }
+    private val audio by lazy { AudioEngine(audioSources(http, BuildConfig.JAMENDO_CLIENT_ID), ::log) }
+    private val video by lazy { AudioEngine(videoSources(http), ::log) }
 
     override suspend fun resolve(
         videoId: String,
@@ -97,7 +98,9 @@ internal class FailoverStreamResolver(
     suspend fun alternateAudio(song: SongItem): PlaybackResource? {
         if (!song.hasAlternates()) return null
         val query = song.toAudioQuery()
-        return onIo { audio.resolve(query) }?.toResource(song)
+        val handle = onIo { audio.resolve(query) }
+        log("audio for ${song.id} from ${handle?.sourceId ?: "nowhere"}")
+        return handle?.toResource(song)
     }
 
     suspend fun alternateVideo(song: SongItem): PlaybackResource? {
@@ -152,6 +155,8 @@ internal class FailoverStreamResolver(
             }
         }
     }
+
+    private fun log(message: String) = Timber.tag("Failover").d(message)
 
     private suspend fun <T> onIo(block: suspend () -> T): T = withContext(Dispatchers.IO + QuietHttpFailures) { block() }
 

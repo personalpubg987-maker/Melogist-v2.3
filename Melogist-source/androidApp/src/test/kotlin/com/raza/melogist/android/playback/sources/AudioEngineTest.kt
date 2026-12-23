@@ -38,24 +38,32 @@ class AudioEngineTest {
             val slow = Fake("slow", waitMs = 3_000)
             val quick = Fake("quick", waitMs = 200)
             val later = Fake("later")
-            val engine = AudioEngine(listOf(slow, Fake("broken", failure = IOException("down")), quick, later)) { currentTime }
+            val engine = AudioEngine(listOf(slow, Fake("broken", failure = IOException("down")), quick, later), clock = { currentTime })
             assertEquals("quick", engine.resolve(song)?.sourceId)
             assertEquals(200, currentTime)
             assertEquals(0, later.calls)
         }
 
     @Test
+    fun slowSourcesAreStillWaitedForWhileOthersJoin() =
+        runTest {
+            val slow = List(3) { Fake("slow$it", waitMs = 6_000) }
+            assertEquals("slow0", AudioEngine(slow + Fake("without", has = false), clock = { currentTime }).resolve(song)?.sourceId)
+            assertEquals(6_000, currentTime)
+        }
+
+    @Test
     fun deadSourcesFallThroughWithoutThrowing() =
         runTest {
             val dead = List(3) { Fake("dead$it", failure = IOException("down")) }
-            assertEquals("last", AudioEngine(dead + Fake("last")) { currentTime }.resolve(song)?.sourceId)
-            assertNull(AudioEngine(dead) { currentTime }.resolve(song))
+            assertEquals("last", AudioEngine(dead + Fake("last"), clock = { currentTime }).resolve(song)?.sourceId)
+            assertNull(AudioEngine(dead, clock = { currentTime }).resolve(song))
         }
 
     @Test
     fun rejectedSourceIsSkippedForThatSongOnly() =
         runTest {
-            val engine = AudioEngine(listOf(Fake("first"), Fake("second", waitMs = 100))) { currentTime }
+            val engine = AudioEngine(listOf(Fake("first"), Fake("second", waitMs = 100)), clock = { currentTime })
             assertEquals("first", engine.resolve(song)?.sourceId)
             engine.reject(song, "first")
             assertEquals("second", engine.resolve(song)?.sourceId)
@@ -66,7 +74,7 @@ class AudioEngineTest {
     fun handlesAreReusedUntilShortlyBeforeTheyExpire() =
         runTest {
             val source = Fake("source", expiresAtMs = 100_000)
-            val engine = AudioEngine(listOf(source)) { currentTime }
+            val engine = AudioEngine(listOf(source), clock = { currentTime })
             repeat(2) { engine.resolve(song) }
             assertEquals(1, source.calls)
             delay(71_000)
@@ -78,7 +86,7 @@ class AudioEngineTest {
     fun rateLimitedSourceIsLeftAloneForAsLongAsItAsked() =
         runTest {
             val source = Fake("busy", failure = RateLimitedException("busy", 60))
-            val engine = AudioEngine(listOf(source)) { currentTime }
+            val engine = AudioEngine(listOf(source), clock = { currentTime })
             repeat(2) { engine.resolve(song) }
             assertEquals(1, source.calls)
             delay(61_000)

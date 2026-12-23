@@ -38,5 +38,5 @@ python3 .github/tap.py 'Blinding Lights (Official Video)' 'Blinding Lights'; sle
 screen fullplayer
 python3 .github/tap.py 'Lyrics' 'Show lyrics'; sleep 6
 screen lyrics
-notice "log: $(adb logcat -d --pid="$(adb shell pidof $app)" | grep -iE 'resolve|playback|alternate|exception' | cut -c1-260 | tail -14)"
+notice "log: $(adb logcat -d --pid="$(adb shell pidof $app)" | grep -E 'Failover|MusicVideo|MusicService|StreamRes' | grep -vE '\sat |hints=' | cut -c1-260 | tail -14)"
 crash=$(crashes); [ -z "$crash" ] || { echo "::error::The app crashed while playing%0A${crash//$'\n'/%0A}"; exit 1; }
