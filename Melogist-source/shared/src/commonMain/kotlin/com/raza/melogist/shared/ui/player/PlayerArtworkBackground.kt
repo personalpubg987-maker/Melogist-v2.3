@@ -279,7 +279,6 @@ fun PlayerFullscreenArtworkBackground(
             alpha = 1f,
             transitionBounds = null,
             isLandscape = isLandscape,
-            controlsBesideArtwork = isLandscape,
             textBounds = textBounds,
             canvasKey = canvasKey,
             canvasReady = canvasReady,

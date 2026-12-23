@@ -2,6 +2,7 @@
 
 package com.raza.melogist.shared.ui.wrapped
 
+import com.raza.melogist.shared.ui.statistics.wrappedHistoryBounds
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring

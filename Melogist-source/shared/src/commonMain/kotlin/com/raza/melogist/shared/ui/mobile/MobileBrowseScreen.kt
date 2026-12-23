@@ -31,6 +31,8 @@ internal data class MobileBrowseDestination(
     val id: String,
     val params: String?,
     val title: String,
+    /** Set for pages opened from an artist, which show everything the artist released. */
+    val artistId: String? = null,
 )
 
 internal fun YTItem.mobileBrowseDestination(): MobileBrowseDestination? {

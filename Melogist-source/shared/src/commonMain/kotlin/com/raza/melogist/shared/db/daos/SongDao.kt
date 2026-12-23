@@ -642,6 +642,31 @@ interface SongDao {
         previewSize: Int = Int.MAX_VALUE,
     ): Flow<List<Song>>
 
+    @Query(
+        """
+        SELECT song.id FROM song
+        WHERE song.inLibrary IS NOT NULL
+          AND (
+              song.title LIKE '%' || :escapedQuery || '%' ESCAPE '!'
+              OR song.customTitle LIKE '%' || :escapedQuery || '%' ESCAPE '!'
+              OR song.customArtist LIKE '%' || :escapedQuery || '%' ESCAPE '!'
+              OR song.albumName LIKE '%' || :escapedQuery || '%' ESCAPE '!'
+              OR EXISTS (
+                  SELECT 1 FROM song_artist_map sam JOIN artist a ON a.id = sam.artistId
+                  WHERE sam.songId = song.id AND a.name LIKE '%' || :escapedQuery || '%' ESCAPE '!'
+              )
+          )
+        ORDER BY
+            CASE WHEN :descending = 0 THEN COALESCE(song.customTitle, song.title) END COLLATE NOCASE ASC,
+            CASE WHEN :descending = 1 THEN COALESCE(song.customTitle, song.title) END COLLATE NOCASE DESC,
+            song.id
+        """,
+    )
+    suspend fun contentMatchedSongIds(
+        escapedQuery: String,
+        descending: Boolean,
+    ): List<String>
+
     @Transaction
     @Query(
         """

@@ -416,7 +416,7 @@ internal fun migrateLegacySettings(settings: MultiplatformSettings) {
     settings.putInt(LEGACY_MIGRATION_VERSION_KEY, LEGACY_MIGRATION_VERSION)
 }
 
-internal fun migratePaletteStyleToDynamic(settings: KmpSettings) {
+internal fun migratePaletteStyleToDynamic(settings: MultiplatformSettings) {
     if (settings.hasKey(PALETTE_STYLE_DYNAMIC_MIGRATION_KEY)) return
     if (settings.hasKey("themePaletteStyle")) {
         settings.putInt("themePaletteStyle", ThemePaletteStyle.DYNAMIC.ordinal)

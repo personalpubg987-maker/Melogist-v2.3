@@ -27,6 +27,9 @@ data class StatisticsDateRange(
             (end.plus(1, DateTimeUnit.DAY).atStartOfDayIn(zone).toEpochMilliseconds() - 1)
 }
 
+/** The plays Wrapped covers: whole days of the range, so one opened on New Year's Day shows only the year before. */
+internal fun StatisticsDateRange.wrappedHistoryBounds(): Pair<Long, Long> = epochRange()
+
 internal enum class StatisticsCalendarPeriod {
     MONDAY_WEEK,
     FRIDAY_WEEK,

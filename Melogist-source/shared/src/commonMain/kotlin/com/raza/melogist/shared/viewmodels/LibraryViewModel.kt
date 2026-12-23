@@ -1469,6 +1469,18 @@ internal suspend fun contentMatchedSongIds(
     database: MusicDatabase,
     query: String,
     descending: Boolean = false,
+): List<String> =
+    withContext(Dispatchers.Default) {
+        val term = query.trim()
+        if (term.length < 2) return@withContext emptyList()
+        database.dao().contentMatchedSongIds(term.escapeForLike(), descending)
+    }
+
+internal suspend fun contentMatchedSongs(
+    database: MusicDatabase,
+    query: String,
+    offset: Int = 0,
+    descending: Boolean = false,
     binding: kotlinx.coroutines.flow.MutableStateFlow<Pair<String,String>?>? = null,
 ): List<SongItem> =
     withContext(Dispatchers.Default) {
@@ -1477,17 +1489,8 @@ internal suspend fun contentMatchedSongIds(
         val reuse = Extra.on(Extra.queryBind) && term.length <= 256
         if (!reuse) binding?.value = null
         val escapedTerm = binding?.value?.takeIf { reuse && it.first == term }?.second
-            ?: term.replace("!", "!!").replace("%", "!%").replace("_", "!_").also { if (reuse) binding?.value = term to it }
+            ?: term.escapeForLike().also { if (reuse) binding?.value = term to it }
         database.dao().contentMatchedSongs(escapedTerm, LIBRARY_SEARCH_PAGE_SIZE, offset, descending).map { it.toSongItem() }
     }
 
-internal suspend fun contentMatchedSongs(
-    database: MusicDatabase,
-    query: String,
-    offset: Int = 0,
-    descending: Boolean = false,
-): List<SongItem> =
-    hydrateContentMatchedSongs(
-        database,
-        contentMatchedSongIds(database, query, descending).drop(offset).take(LIBRARY_SEARCH_PAGE_SIZE),
-    )
+private fun String.escapeForLike() = replace("!", "!!").replace("%", "!%").replace("_", "!_")

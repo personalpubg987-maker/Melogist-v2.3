@@ -2,6 +2,7 @@
 
 package com.raza.melogist.shared.ui.screens
 
+import kotlinx.coroutines.launch
 import com.raza.melogist.shared.ui.components.DropdownMenu
 import com.raza.melogist.shared.ui.components.AiBadge
 import androidx.compose.animation.AnimatedContent

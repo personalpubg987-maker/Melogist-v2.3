@@ -244,69 +244,6 @@ internal fun FullscreenArtworkBleed(
                 if (bleedCache.size > BLEED_CACHE_SIZE) bleedCache.remove(bleedCache.keys.first())
             }
     }
-    val preview = bleed?.preview
-    val tone = bleed?.tone
-    // The blurred continuation can be bright even when the artwork palette excludes its white border.
-    LaunchedEffect(url, artwork, preview, textBounds, favoriteBounds) {
-        if (preview == null || tone == null || textBounds == null || textBounds.isEmpty) {
-            onContrast(url, null)
-            return@LaunchedEffect
-        }
-        val contrast =
-            withContext(Dispatchers.Default) {
-                val source = artwork.toPixelMap()
-                val continuation = preview.toPixelMap()
-
-                fun samples(bounds: Rect): List<Color> =
-                    buildList {
-                        repeat(8) { y ->
-                            repeat(8) { x ->
-                                val px = bounds.left + bounds.width * (x + 0.5f) / 8 + (container.width - viewport.width) / 2f
-                                val py = bounds.top + bounds.height * (y + 0.5f) / 8
-                                val sourceColor =
-                                    source[
-                                        (px * source.width / container.width).toInt().coerceIn(0, source.width - 1),
-                                        (py * source.height / artHeight).toInt().coerceIn(0, source.height - 1),
-                                    ].compositeOver(tone)
-                                add(
-                                    if (py >= detailTop) {
-                                        continuation[
-                                            (px / SOFT_DIVISOR).toInt().coerceIn(0, continuation.width - 1),
-                                            ((py - detailTop) / SOFT_DIVISOR).toInt().coerceIn(0, continuation.height - 1),
-                                        ].compositeOver(sourceColor)
-                                    } else {
-                                        sourceColor
-                                    },
-                                )
-                            }
-                        }
-                    }
-                val backgrounds = samples(textBounds)
-                val darkAlpha = lyricsContrastScrimAlpha(Color.Black, backgrounds)
-                val lightAlpha = lyricsContrastScrimAlpha(Color.White, backgrounds)
-                val lightText = lightAlpha <= darkAlpha
-                val favoriteContrast =
-                    favoriteBounds?.takeUnless { it.isEmpty }?.let { bounds ->
-                        val favoriteBackgrounds = samples(bounds)
-                        val foreground =
-                            if (favoriteBackgrounds.minOf { contrastRatio(Color.Black, it) } >
-                                favoriteBackgrounds.minOf { contrastRatio(Color.White, it) }
-                            ) {
-                                Color.Black
-                            } else {
-                                Color.White
-                            }
-                        val scrim = if (foreground == Color.Black) Color.White else Color.Black
-                        foreground to scrim.copy(alpha = lyricsContrastScrimAlpha(foreground, favoriteBackgrounds))
-                    }
-                FullscreenArtworkContrast(
-                    textColor = if (lightText) Color.White else Color.Black,
-                    favoriteColor = favoriteContrast?.first,
-                    favoriteScrimColor = favoriteContrast?.second,
-                )
-            }
-        onContrast(url, contrast)
-    }
     val previewAlpha by animateFloatAsState(if (bleed?.preview != null) 1f else 0f, tween(CANVAS_CROSSFADE_DURATION_MS))
     val bleedAlpha by animateFloatAsState(if (bleed?.detail != null) 1f else 0f, tween(CANVAS_CROSSFADE_DURATION_MS))
 

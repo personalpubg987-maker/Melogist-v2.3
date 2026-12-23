@@ -7,6 +7,7 @@
 
 package com.raza.melogist.shared.ui.player
 
+import androidx.compose.foundation.background
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -950,7 +951,6 @@ internal fun LandscapePlayerContent(
     isVideoModeResolving: Boolean = false,
     usesFullscreenThumbnail: Boolean = false,
     usesCanvasThumbnail: Boolean = false,
-    fullscreenSwipeState: FullscreenArtworkSwipeState? = null,
     onClose: (() -> Unit)? = null,
     showTopCollapseButton: Boolean = true,
     // Overlays compact controls on a fullscreen canvas and on the cover beside fullscreen lyrics.
@@ -1056,7 +1056,14 @@ internal fun LandscapePlayerContent(
             } else {
                 0.dp
             }
+        // Two panes in a tall window: the lyrics get the wider one and the controls shrink to fit beside them.
+        val readingLyrics = adaptControlsToWidth && !isTv && uiState.isLyricsVisible
+        val controlWidth = if (readingLyrics) maxWidth * 0.4f else maxWidth / 2
+        val paneStartGap = if (readingLyrics) 8.dp else LandscapeRightPaneStartGap
+        val paneEndGap = if (readingLyrics) 16.dp else LandscapeRightPaneEndGap
         val rightPaneWidth = controlWidth - paneStartGap - paneEndGap
+        val compactControlPane = rightPaneWidth < 320.dp
+        val compactControls = compactHeight || compactControlPane
         val isClassic = playerType == PlayerType.CLASSIC
         val isVintage = playerType == PlayerType.VINTAGE
 

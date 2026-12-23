@@ -2,6 +2,9 @@
 
 package com.raza.melogist.shared.ui.menu
 
+import com.raza.melogist.shared.generated.resources.brand_lyrics_plus
+import com.raza.melogist.shared.generated.resources.brand_qq_music
+import com.raza.melogist.shared.generated.resources.brand_netease_cloud_music
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background

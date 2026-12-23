@@ -80,7 +80,6 @@ internal suspend fun writeSabrAudio(
     awaitReady: suspend () -> Unit = {},
     onProgress: (Long, Long?) -> Unit = { _, _ -> },
     maxBytes: Long = 512L * 1024 * 1024,
-    expectedDurationMs: Long? = null,
 ) {
     try {
         withContext(Dispatchers.IO) {

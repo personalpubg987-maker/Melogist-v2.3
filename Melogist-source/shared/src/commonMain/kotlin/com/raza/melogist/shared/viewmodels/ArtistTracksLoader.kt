@@ -102,7 +102,7 @@ class ArtistTracksLoader(
                 continuation?.let(tokenCursors::remove)
                 val seen = sectionTokens.getOrPut(title) { mutableSetOf() }
                 if (continuation != null) seen += continuation
-                val additions = sections.flatMap { it.items }.filterNot { it is BrowseItem }
+                val additions = items.filterNot { it is BrowseItem }
                 uiState.update { current ->
                     val unfiltered =
                         current.unfilteredSections +

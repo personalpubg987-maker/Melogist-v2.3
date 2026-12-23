@@ -553,6 +553,7 @@ internal fun List<HomeShelf>.filterRenderable(pageWidth: Dp): List<HomeShelf> =
 class HomeShelfCache {
     private var width: Dp? = null
     private var state: HomeUiState? = null
+    private var rawState: HomeUiState? = null
     private var text: HomeContentText? = null
     private var visibility: String? = null
     private var selectedOnly = false
@@ -566,7 +567,7 @@ class HomeShelfCache {
         val visibility = Settings.shared.homeSectionVisibility
         val selectedOnly = Settings.shared.showOnlySelectedHomeSections
         val visibilityChanged = this.visibility != visibility || this.selectedOnly != selectedOnly
-        if (this.rawState === state && this.text == text && !visibilityChanged) {
+        if (this.rawState === state && width == pageWidth && this.text == text && !visibilityChanged) {
             return shelves
         }
         val content =
@@ -580,12 +581,11 @@ class HomeShelfCache {
                 loadMoreError = false,
                 error = null,
             )
-        val visibility = Settings.shared.homeSectionVisibility
         if (!OptPolicy.enabled(OptPolicy.shelves)) {
             clear()
             return HomeShelfBuilder.build(content, text, pageWidth)
         }
-        if (width != pageWidth || this.state != content || this.text != text || this.visibility != visibility) {
+        if (width != pageWidth || this.state != content || this.text != text || visibilityChanged) {
             shelves = HomeShelfBuilder.build(content, text, pageWidth)
             width = pageWidth
             this.state = content

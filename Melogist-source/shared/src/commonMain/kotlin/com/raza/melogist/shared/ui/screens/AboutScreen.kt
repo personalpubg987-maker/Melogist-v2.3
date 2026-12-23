@@ -288,8 +288,8 @@ fun AboutScreen(
             onDismiss = { selectedContributor = null },
             onOpenUrl = { url -> val _ = runCatching { uriHandler.openUri(url) } },
             onProfileClick =
-                if (isShowProfile(contributor)) {
-                    { handleShowProfileClick() }
+                if (contributor.role == AboutContributorRole.CREATOR) {
+                    { val _ = handleShowProfileClick() }
                 } else {
                     null
                 },

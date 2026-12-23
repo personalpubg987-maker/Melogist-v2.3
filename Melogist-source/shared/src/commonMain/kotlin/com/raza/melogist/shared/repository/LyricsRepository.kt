@@ -710,7 +710,7 @@ class LyricsRepository(
         val row=databaseDao?.cachedLyrics(id) ?: return
         if (row.missExpiresAt!=due || nowMs()<due || row.isUserSelected || row.isLegacyProtected || row.userLyrics!=null || row.userLyricsDraft!=null) return
         val key=Json.decodeFromString<LyricsLookupKey>(row.missLookupKey?.substringBefore('\n') ?: return)
-        if (key.videoId!=id || LyricsProvider.LRCLIB !in configuredLyricsProviders() || LyricsProvider.LRCLIB !in key.providers) return
+        if (key.videoId!=id || LyricsProvider.LRCLIB !in Settings.shared.lyricsFetchProviders || LyricsProvider.LRCLIB !in key.providers) return
         getLyrics(id,key.title,key.artist,key.duration,key.album,preferredProviders=key.providers,isVideoContext=key.isVideoContext,backgroundRefresh=true)
     }
 

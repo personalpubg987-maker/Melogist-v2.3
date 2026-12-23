@@ -22,6 +22,7 @@ class BrowseViewModel(
     private val scope: CoroutineScope,
     private val repository: YouTubeRepository = GlobalYouTubeRepository.instance,
     private val initialSection: HomeSection? = null,
+    private val artistId: String? = null,
 ) {
     var page by mutableStateOf(BrowsePageData(title = title, sections = listOfNotNull(initialSection)))
         private set
