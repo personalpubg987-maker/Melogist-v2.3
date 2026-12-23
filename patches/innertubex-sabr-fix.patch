@@ -1,0 +1,87 @@
+diff --git a/src/commonMain/kotlin/com/metrolist/innertubex/sabr/SabrAudioStream.kt b/src/commonMain/kotlin/com/metrolist/innertubex/sabr/SabrAudioStream.kt
+index 9fabbf3..d2b6337 100644
+--- a/src/commonMain/kotlin/com/metrolist/innertubex/sabr/SabrAudioStream.kt
++++ b/src/commonMain/kotlin/com/metrolist/innertubex/sabr/SabrAudioStream.kt
+@@ -469,7 +469,12 @@ private class SabrMediaStream(
+             if (poToken == null && pendingToken != null) {
+                 val protectionWouldStop = isProtectionStopping(state)
+                 val noProgressRetry = state.newSegmentCount == 0 && !ended && !state.responseRedirected
+-                val shouldRetry = protectionWouldStop || noProgressRetry
++                // A completed track can still have a pending protection status. If a late token
++                // arrives, retry once with that token so the server can accept the protection
++                // instead of ending the stream with ATTESTATION_REQUIRED.
++                val shouldRetry =
++                    protectionWouldStop || noProgressRetry ||
++                        (protectionPending && (ended || hasReachedFinalSequence()))
+                 if (pendingToken.isCompleted || shouldRetry) {
+                     val supplied = pendingToken.await()
+                     if (supplied != null) {
+@@ -478,6 +483,14 @@ private class SabrMediaStream(
+                         protectionRetryLimit = null
+                         omittedProtectionPendingCount = 0
+                         if (shouldRetry) {
++                            // On a normal completed response, the token is now attached to
++                            // the next request. Clear the old pending state; a new response
++                            // status will set it again if needed. A transport failure must
++                            // preserve it until the server explicitly accepts protection.
++                            if (bodyFailure == null) {
++                                protectionPending = false
++                                omittedAllowancePending = false
++                            }
+                             ended = false
+                             retryWithToken = true
+                             return true
+diff --git a/src/commonTest/kotlin/com/metrolist/innertubex/sabr/SabrAudioStreamTest.kt b/src/commonTest/kotlin/com/metrolist/innertubex/sabr/SabrAudioStreamTest.kt
+index a8b0c8b..9e1ab43 100644
+--- a/src/commonTest/kotlin/com/metrolist/innertubex/sabr/SabrAudioStreamTest.kt
++++ b/src/commonTest/kotlin/com/metrolist/innertubex/sabr/SabrAudioStreamTest.kt
+@@ -300,6 +300,49 @@ class SabrAudioStreamTest {
+             }
+         }
+ 
++    @Test
++    fun tokenRetryAfterTrackEndWithPendingAttestationReadsNextResponse() =
++        runBlocking {
++            val firstRequested = CompletableDeferred<Unit>()
++            var requests = 0
++            val client =
++                HttpClient(
++                    MockEngine { request ->
++                        if (++requests == 1) {
++                            firstRequested.complete(Unit)
++                            respond(
++                                completeResponse(1) + umpPart(UmpPartType.STREAM_PROTECTION_STATUS, streamProtectionStatus(2)),
++                                headers = headersOf(HttpHeaders.ContentType, "application/vnd.yt-ump"),
++                            )
++                        } else {
++                            assertContentEquals(byteArrayOf(4, 5), streamingToken((request.body as OutgoingContent.ByteArrayContent).bytes()))
++                            respond(
++                                finalSegmentResponse(),
++                                headers = headersOf(HttpHeaders.ContentType, "application/vnd.yt-ump"),
++                            )
++                        }
++                    },
++                )
++            try {
++                val chunks =
++                    withTimeout(2_000) {
++                        SabrAudioStream(
++                            client,
++                            bootstrap().copy(durationMs = 2_000, contentLengthBytes = 10),
++                            tokenSupplier = {
++                                firstRequested.await()
++                                delay(25)
++                                byteArrayOf(4, 5)
++                            },
++                        ).chunks().toList()
++                    }
++                assertEquals(3, chunks.size)
++                assertEquals(2, requests)
++            } finally {
++                client.close()
++            }
++        }
++
+     @Test
+     fun tokenRetryAfterFinalSequenceReadsDelayedProtectionFailure() =
+         runBlocking {

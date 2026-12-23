@@ -1,0 +1,18 @@
+Blazify
+Copyright (C) 2026 Blazify
+
+This application is based on the Metrolist project
+(https://github.com/MetrolistGroup/Metrolist), which is itself based on
+InnerTune. Both are licensed under the GNU General Public License v3.0.
+
+Substantial modifications — including the user interface, theming, branding,
+and feature changes — are original work by the Blazify author.
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later
+version. See the LICENSE file for the full license text.
+
+Melogist integration: CassetteTape.kt adapted from https://github.com/rajendra7169/blazify at commit 08974aa654f83f475d4439c800aa0b9464a853d7, GPL-3.0-or-later. This is a player artwork component, not the full application theme.
+
+Melogist also adapts SeekableAlbumRing.kt from the same repository and commit. It is a player artwork component and seek control, not the full application theme.

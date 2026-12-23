@@ -1,0 +1,9 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.9.3/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+
+> Task :androidApp:generateAndroidStrings
+Generated Android catalog: 184 keys in 62 resource directories
+
+BUILD SUCCESSFUL in 6m 18s
+1 actionable task: 1 executed
+The build is running offline. A build scan will not be published at this time, but it can be published if you run the 'buildScanPublishPrevious' task in the next build.

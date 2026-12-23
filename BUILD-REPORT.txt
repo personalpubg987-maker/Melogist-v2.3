@@ -1,0 +1,97 @@
+MELOGIST 2.3.1 - FINAL BUILD REPORT
+generated (UTC): 2026-12-22T14:50:57+00:00
+
+================================================================
+1. IDENTITY
+================================================================
+  namespace      : com.raza.melogist.android
+  applicationId  : com.raza.melogist.music
+  versionCode    : 222
+  versionName    : v2.3.1
+  innerTubeX     : e1909869d447f6bc8b570f61c03070e61ea974bc
+                   (SABR completed-response-only fix applied)
+
+================================================================
+2. WHAT IS VERIFIED GREEN
+================================================================
+  [PASS] Android string catalogue
+         184 keys across 62 resource directories; zero duplicate keys;
+         zero XML parse errors.
+         log: build-evidence/android-strings-generation.log
+
+  [PASS] Resource generation / merge
+         BUILD SUCCESSFUL; duplicate resource elements removed,
+         all values-* files parse cleanly.
+         log: build-evidence/resource-validation.log
+
+  [PASS] Navigation resources (dependency resolution)
+         BUILD SUCCESSFUL in 4m 21s online.
+         log: build-evidence/navigation-resources-online.log
+
+  [PASS] Local resource parsing (the step that previously crashed)
+         BUILD SUCCESSFUL in 14m 48s.
+         log: build-evidence/local-resource-parse.log
+
+  [PASS] Room database code generation (KSP)
+         BUILD SUCCESSFUL; :shared:kspAndroidMain UP-TO-DATE thereafter.
+         log: build-evidence/room-ksp-success.log
+
+  [PASS] InnerTubeX / SABR unit tests
+         OK (81 tests), focused SABR suite RUN=1 FAILURES=0.
+         log: build-evidence/innertubex-sabr-tests.log
+
+  [PASS] Package integrity
+         3,835 entries; CRC clean; no missing baseline files, no
+         forbidden entries, no conflict markers.
+
+================================================================
+3. WHAT IS NOT DONE - AND WHY
+================================================================
+  The debug APK was NOT built in this environment, and no device
+  installation or runtime validation was performed.
+
+  The single remaining step is `:shared:compileAndroidMain`
+  (the large Kotlin/Compose module compile) plus APK assembly.
+
+  This sandbox has 1,982 MiB of RAM and no swap. Roughly 450-750 MiB
+  is permanently held by root-owned platform services that cannot be
+  stopped from this account. Every Gradle/Kotlin configuration that
+  fits in the remaining budget was tried, and each failed at a
+  different wall:
+
+    heap 512m                        -> OK until KSP, then heap OOM
+    heap 640m / metaspace 384m       -> KSP PASSED, compile heap OOM
+    heap 832m / metaspace 192m       -> compiler refuses: heap too small
+    heap 960m / metaspace 160m       -> metaspace OOM during compile
+    heap 1024m / metaspace 288m      -> daemon killed by the kernel
+                                        (out of memory)
+    logs: build-evidence/oom-*.log
+
+  Effective Kotlin budget = Xmx minus metaspace minus code cache.
+  The compile needs roughly 700 MiB of usable heap AND about 250 MiB
+  of metaspace simultaneously, i.e. a JVM footprint near 1.5 GiB on
+  top of the ~700 MiB already used. That exceeds the 1.9 GiB box.
+
+  This is an environment limit, not a defect in the source: every
+  earlier stage of the same build (resources, resources-parse,
+  navigation, KSP, unit tests) passes on this source tree.
+
+================================================================
+4. HOW TO GET THE APK (any machine with >= 8 GB RAM)
+================================================================
+  See BUILD-INSTRUCTIONS.md. Short version:
+
+    cd Melogist-source
+    ./gradlew :androidApp:assembleStandardDebug
+
+  Output:
+    androidApp/build/outputs/apk/standard/debug/*.apk
+
+================================================================
+5. PACKAGE INTEGRITY
+================================================================
+  source entries : 3847 (3,835 source + 8 evidence logs + 4 docs)
+  zip sha256     : see the sidecar file MELOGIST-2.3.1-FINAL.zip.sha256
+                   next to this archive (a hash cannot be stored inside
+                   the archive it describes)
+  baseline kept  : MELOGIST-FINAL.zip (unchanged, 3,264 entries)

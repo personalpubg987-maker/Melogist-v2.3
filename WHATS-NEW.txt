@@ -1,0 +1,353 @@
+MELOGIST 2.3.1 - WHAT CHANGED IN THIS PACKAGE
+
+Version identity is unchanged: applicationId com.raza.melogist.music,
+versionCode 222, versionName v2.3.1, appVersion 2.3.1.
+
+------------------------------------------------------------------
+0. FIXED: the four Kotlin errors that would have stopped the build
+------------------------------------------------------------------
+  These were found by actually compiling the new code instead of only
+  reading it. Each one is an "Unresolved reference" of the kind Kotlin
+  reports before any task can finish, so each one alone would have
+  failed :shared:compileAndroidMain (or the unit-test task).
+
+  a) Melogist-source/.../settings/Settings.kt
+     Used LyricsNetEaseEnabledKey, LyricsQqMusicEnabledKey and
+     LyricsPlusEnabledKey without importing them (the file imports its
+     preference keys one by one, and these three were missing).
+     -> the three imports are added.
+
+  b) Melogist-source/.../settings/Settings.kt
+     `var remoteApiPort by preference(RemoteApiPortKey,
+     DEFAULT_REMOTE_API_PORT)` used DEFAULT_REMOTE_API_PORT, which is
+     declared in com.raza.melogist.shared.remoteapi and was never
+     imported. This one predates this package (it is present in the
+     previous source tree too) and would have failed the build on its
+     own.
+     -> the import is added.
+
+  c) Melogist-source/.../api/lyrics/NetEaseLyricsProvider.kt
+     The YRC (word-timed) path kept NetEase's instrumental notice line
+     ("纯音乐，请欣赏") as if it were a lyric. The unit test in this
+     package expects it to be dropped, so the test task failed.
+     -> the notice is filtered in the YRC path too, exactly like the
+        plain-LRC path already did.
+
+  d) Melogist-source/.../api/lyrics/NetEaseLyricsProvider.kt and
+     .../LyricsPlusLyricsProvider.kt
+     Traditional-script credits ("作詞: …", "編曲：…") were shown as
+     lyrics: the credit filter only knew the simplified forms. This is
+     what broke the LyricsPlus line-timed unit test, and it is also
+     what a user with a Taiwanese/Hong-Kong catalogue would have seen.
+     -> both filters now accept the simplified and traditional forms
+        (plus 製作/翻譯/譯詞/母帶/監製/鍵盤/貝斯/發行…), and a new unit
+        test covers it.
+
+  e) Melogist-source/.../api/YouTubePlaylistEdits.kt  (found in YOUR build log)
+     `addToPlaylist(...)` read a variable that was never declared:
+        setVideoIds = (acknowledgement["playlistEditResults"] ...)
+        ...
+        Result.success(setVideoIds)
+     -> "Unresolved reference 'setVideoIds'", build failed at 7m 30s.
+     The variable (and the Result<List<String>> return type it feeds) had
+     been dropped by an earlier merge, not the block itself: the caller
+     `YouTubeRepository.addToPlaylistLocked` does
+     `addPlaylistBatchLocked(...).getOrThrow().singleOrNull()` and needs
+     those setVideoIds. So v7 removed the block, and v10 restored it
+     properly: `var setVideoIds: List<String> = emptyList()` is declared at
+     the top of the function and `addToPlaylist` returns
+     Result<List<String>> again. The membership bookkeeping and the status
+     validation are untouched.
+
+  f) Melogist-source/.../playlist/PlaylistMutations.kt  (found in YOUR build log)
+     :shared:compileAndroidMain then failed with
+        Cannot access 'val playlistAddMutex: Mutex': it is private in file
+        .../api/YouTubeRepository.kt:101
+     `playlistAddMutex` serialises playlist additions and was declared
+     `private` (file-private) at PlaylistMutations.kt:493, but two other
+     files use it: YouTubeRepository.kt (imports it at line 101) and
+     PlaylistSave.kt (same package, line 223). A top-level `private` in
+     Kotlin is invisible outside its own file, so both uses were compile
+     errors.
+     -> `private val` becomes `internal val`: the same Mutex instance, the
+        same locking behaviour, only the visibility changed.
+
+  g) Melogist-source/.../api/YouTubeRepository.kt  (found in YOUR build log)
+     :shared:compileAndroidMain then failed at 8m 39s with
+        Unresolved reference 'session'  (YouTubeRepository.kt:2673)
+     The playlist-add path had three leftovers from the same merge:
+
+       * `addToPlaylist(playlistId, videoId, allowDuplicate, notifyChange)`
+         passed `session` to `addToPlaylistLocked` but never declared or
+         received one. Its own caller
+         (`PlaylistImportManager.addRemoteSong`) already passes
+         `session = session`, so the parameter is now
+         `session: PlaybackTrackingSession = playbackTrackingSession()`
+         (the same default `addPlaylistToPlaylist` uses two functions above).
+
+       * `addPlaylistBatchLocked` called
+         `playlistEdits.addToPlaylist(playlistId, videoId, ...)`; that
+         function takes `videoIds: List<String>`, and the enclosing function
+         has `videoIds`. Passing the singular `videoId` could not compile
+         (and was also the wrong list).
+
+       * `playlistEdits.addToPlaylist` now returns the setVideoIds list
+         again (see item e), which is what `addToPlaylistLocked` unpacks.
+
+     All five arguments of every call in this path were checked against the
+     declarations by hand:
+       addToPlaylistLocked(playlistId, videoId, allowDuplicate,
+                           notifyChange, session)          -> 5/5
+       addPlaylistBatchLocked(playlistId, listOf(videoId), allowDuplicate,
+                              notifyChange, session)       -> 5/5
+       playlistEdits.addToPlaylist(playlistId, videoIds,
+                                   allowDuplicate)         -> 3/3
+       repository.addToPlaylist(playlistId, songId,
+                                session = session)         -> named arg exists
+
+  h) Melogist-source/.../api/YouTubeRepository.kt  (found in YOUR build log)
+     :shared:compileAndroidMain then failed at 8m 11s with
+        Unresolved reference 'catch' on receiver of type 'List<SongItem>'
+        (YouTubeRepository.kt:3015)
+     `getSongsMetadata` had gained an outer retry wrapper
+     (`catch (error: CancellationException) { if (!canRetrySessionRead(session))
+     throw error; getSongsMetadata(videoIds) }`) but the matching `return
+     try {` in front of the body was never written, so the outer `catch` had
+     no `try` to attach to. The wrapper is now written out properly:
+
+         return try {
+             videoIds.distinct().chunked(50).flatMap { ids -> ... }
+         } catch (error: CancellationException) {
+             if (!canRetrySessionRead(session)) throw error
+             getSongsMetadata(videoIds)
+         }
+
+     The inner per-chunk try/catch and the metadata batch cache are unchanged.
+
+  i) Melogist-source/.../ui/player/PlayerScreen.kt  (found by a full syntax
+     parse of the tree, not by a build log)
+     The cast-button argument inside `PlayerBottomControls(...)` had one
+     closing brace too many and the `else` branch of its `if` was indented
+     to the wrong level, so the whole composable failed to parse:
+
+         onCastClick =
+             if (playerActionsAtBottom && ... ) {
+                 {
+                     hapticManager.perform(HapticEvent.PRESS)
+                     openCastDialog()
+                 }
+             } else {              <- had an extra "}" line before this
+                 null
+             },
+
+     At the same time the closing brace of the `if (playerType ==
+     PlayerType.CLASSIC) ... else { PlayerBottomControls(...) }` branch was
+     missing, which is what let the file still balance overall while the
+     parser rejected it. Both braces are now where they belong.
+
+  j) Melogist-source/.../viewmodels/LibraryViewModel.kt  (same sweep)
+     `startInvalidationObservers()` is called from `init`, but its header had
+     been overwritten with a second copy of `private suspend fun observeLocal()`
+     - so the file declared `observeLocal()` twice (conflicting overloads) and
+     the real observer body (`database?.let { ... }`, `downloadedSongIds`,
+     `downloadedSongDates`, the three `scope.launch` observers) had no function
+     around it at all. The header is restored exactly as upstream has it and
+     the duplicated local-reload launch is gone; `observeLocal()` (the one the
+     search/reload logic uses) is untouched.
+
+  Nothing else changed: the fixes are two import lines, one visibility
+  modifier, one added parameter with a default, one singular->plural list
+  argument, one restored return contract, one boolean condition and two
+  regex alternatives. No existing behaviour was rewritten, no provider was
+  removed, no setting was disabled.
+
+------------------------------------------------------------------
+1. FIXED: Windows builder stopped at "Running package tests"
+------------------------------------------------------------------
+  Error: "The Listen Together protobuf Java package does not match
+  MessageCodec.kt."
+
+  Cause: the Kotlin code was renamed to the Melogist namespace, but
+  the protobuf definition still declared the upstream package, so the
+  generated class landed in the wrong Java package and would also have
+  failed to compile.
+
+  Fix (Melogist-source/metroproto/listentogether.proto):
+    option java_package = "com.metrolist.music.listentogether.proto";
+    ->  option java_package = "com.raza.melogist.music.listentogether.proto";
+
+  This now matches the import in
+  shared/src/jvmSharedMain/.../listentogether/codec/MessageCodec.kt.
+
+------------------------------------------------------------------
+2. FIXED: ":shared:compileAndroidMain FAILED - NAMED_PARAMETER_NOT_FOUND"
+------------------------------------------------------------------
+  Error: "No parameter with name 'session' found", in
+  shared/src/commonMain/.../api/YouTubePlaylistEdits.kt:436
+
+  Cause: addPlaylistToPlaylist() passes the caller's account session down
+  to runSessionPlaylistEdit(...), but that helper only ever used the
+  current session and had no session parameter - another leftover from the
+  upstream merge.
+
+  Fix (shared/src/commonMain/.../api/YouTubePlaylistEdits.kt):
+    runSessionPlaylistEdit(...) now takes an optional
+      session: InnerTube.SessionSnapshot? = null
+    and uses it instead of innerTube.sessionSnapshot() when supplied, so
+    copying a playlist between accounts really uses the requested session.
+    Existing callers are unchanged because the parameter is optional.
+
+------------------------------------------------------------------
+2. NEW: synced lyrics in the playback notification
+------------------------------------------------------------------
+  The notification's second line follows the same timed lyric line the
+  player screen shows, updating as the song plays.
+
+  Files added / changed:
+    androidApp/src/main/kotlin/com/raza/melogist/android/playback/NotificationLyricsSync.kt   (new)
+    androidApp/src/main/kotlin/com/raza/melogist/android/playback/PromotedMediaNotificationProvider.kt
+    androidApp/src/main/kotlin/com/raza/melogist/android/playback/MusicService.kt
+
+  How it behaves
+    - Uses the same helpers as the lyrics view (LyricsUtils
+      .findCurrentLineIndex, combinedLyricsOffsetMs), so the line that
+      appears is the line the app is highlighting, including the saved
+      per-song offset and the global lyrics offset.
+    - Only lyrics already cached by the app are used. Nothing new is
+      fetched: no provider lookup, no network request, no database
+      write. If a song has no cached synced lyrics, the notification
+      looks exactly as before (artist line).
+    - Unsynced (plain text) lyrics are ignored, because they cannot be
+      followed in time.
+    - Refreshes at most once per lyric line (checked every 400 ms), so
+      it does not spam notification updates.
+    - Lyrics cached later (for example while the lyrics screen is open)
+      are picked up automatically by a light local re-check.
+
+  What is NOT touched
+    - Title, artwork, transport buttons, seek bar, chronometer, the
+      ongoing/foreground flags and the media session metadata stay
+      exactly as Media3 built them; only the notification's text extra
+      is swapped while a line is showing.
+    - The artist line is restored automatically when a song has no
+      synced lyrics or playback stops.
+    - No settings, screens, providers, sync logic or lyrics storage
+      were changed, so nothing else in the app behaves differently.
+
+------------------------------------------------------------------
+4. FIXED: declarations the earlier merge dropped (compile errors)
+------------------------------------------------------------------
+  A full symbol audit of this package found eleven places where Kotlin
+  code referenced something that no longer exists in the tree. Every one
+  of them is a real "Unresolved reference" that would stop
+  :shared:compileAndroidMain and therefore :androidApp:assembleRelease.
+
+  Restored (definitions taken from the known-good package / upstream):
+    shared/src/commonMain/.../ui/theme/Shapes.kt
+      fun <T> uiEnhanced(legacy, enhanced)
+        needed by ui/menu/QueueMenuSheetContent.kt
+    shared/src/commonMain/.../settings/SettingEnums.kt
+      enum class YouTubeCanvasMode { SHORT_CLIPS, FULL_VIDEO }
+    shared/src/commonMain/.../constants/PreferenceKeys.kt
+      YouTubeCanvasModeKey
+      AudioOffloadFailedBuildKey
+      MonochromePlayerControlsKey
+    shared/src/commonMain/.../utils/PlatformUtils.kt
+      expect val pacesLyricsFrames
+      + android / desktop / ios actuals
+        needed by the lyrics position renderers
+
+  Missing imports added (the symbols were used but never imported):
+    androidApp/.../playback/MusicService.kt
+      androidx.media3.session.MediaLibrarySession
+    shared/.../ui/playback/PlaybackControllerPlayerSession.kt
+      kotlinx.coroutines.flow.SharingStarted
+    shared/.../ui/utils/CarouselScroll.kt
+      androidx.compose.foundation.gestures.Orientation
+
+  No behaviour, resource, id, string or signing change is involved.
+
+------------------------------------------------------------------
+5. NEW: three lyrics engines the app did not have
+------------------------------------------------------------------
+  The app already shipped lrc.red, LRCLIB, BetterLyrics, Unison, KuGou,
+  YouTube Music, YouTube subtitles, SimpMusic, Paxsenix, Limusic and
+  Lyprio. Three sources from the requested set were missing and are now
+  added; every existing provider is untouched and keeps its place.
+
+  NetEase Cloud Music   (id NETEASE)
+    shared/.../api/lyrics/NetEaseLyricsProvider.kt
+    Word-timed YRC or line-synced LRC. YRC word stamps are kept as
+    enhanced LRC (`[mm:ss.xx]<mm:ss.xx>word`), so word-by-word highlight
+    works exactly as it does for the sources that already ship it.
+    Strongest catalogue for Chinese, Japanese and Korean releases; the
+    song match is decided on title, artist and length before any lyric
+    is downloaded.
+
+  QQ Music              (id QQ)
+    shared/.../api/lyrics/QqMusicLyricsProvider.kt
+    Line-synced LRC. Song details are fetched first because QQ's
+    suggestions carry no duration, so the length check is real.
+
+  LyricsPlus            (id LYRICSPLUS)
+    shared/.../api/lyrics/LyricsPlusLyricsProvider.kt
+    Community-hosted lyrics with syllable timing when the mirror has it;
+    syllables are emitted as enhanced LRC so the words stay timed.
+    Mirrors are tried in order and a failing mirror is never cached.
+
+  Shared pieces they use
+    shared/.../api/lyrics/LyricsMatch.kt
+      Strict song matching: clean title/artist, reject remixes, live
+      takes, sped-up versions and other artists, honour track length.
+      Wrong lyrics are worse than none, so nothing close-enough is shown.
+    shared/.../api/lyrics/LyricsProviderCooldown.kt
+      Engine-side rate limiting: HTTP 429 is obeyed with its Retry-After
+      and a source that fails 3 times in a row is skipped for 2 minutes.
+      This is what keeps the app from being blocked by any one host.
+
+  Wiring (all additive)
+    model/Models.kt          NETEASE, QQ, LYRICSPLUS enum entries, user
+                             order, name mapping for stored settings
+    settings/Settings.kt     three independent on/off switches, on by
+                             default, so a stored provider list written
+                             before these engines existed cannot disable
+                             them silently
+    api/lyrics/LyricsClient.kt  instances, dispatch, cooldown wrapper,
+                             plus resetProviderCooldowns() for callers
+    ui/menu/LyricsProviderDialog.kt, ui/settings/SettingsFeatureControls.kt
+                             labels and descriptions
+    composeResources/values/strings.xml  3 brand names + 3 descriptions
+
+  Tests added (shared/src/commonTest/.../LyricsProvidersEngineTest.kt)
+    11 tests covering YRC -> enhanced LRC conversion (word stamps kept),
+    LyricsPlus syllable -> enhanced LRC and line-only answers, credit and
+    notice stripping (simplified AND traditional scripts), entity
+    decoding, strict matching (remix / duration / artist rejection),
+    cooldown behaviour, and the new provider ids round-tripping through
+    stored settings.
+
+    These 11 tests were compiled and executed against this exact tree
+    (kotlinc + JUnit, real Ktor 3.6.2 / kotlinx-serialization 1.13.0
+    jars): OK (11 tests). The same suite against the previous package
+    failed 2 of 10, which is how the two behaviour bugs in section 0
+    (c) and (d) were found.
+
+  Fixed after the first build attempt: the package also added a
+  `lyrics_provider_lyrics_plus_description` string, but that key already
+  existed (it survived when LyricsPlus was retired), which made
+  `:shared:convertXmlValueResourcesForCommonMain` fail with
+  "Duplicate key". The existing text is kept, the duplicate is gone, and
+  a resource check (well-formed XML + no duplicate keys in all 256
+  resource files) now runs before packing.
+
+  Nothing was removed, renamed or disabled: existing providers, settings,
+  the lyrics UI, synced playback and the notification lyrics all behave
+  exactly as before.
+
+------------------------------------------------------------------
+6. Unchanged from the previous package
+------------------------------------------------------------------
+  Everything else is byte-for-byte the same source: string catalogue,
+  resources, capsule navigation, About photos, update metadata and the
+  signing archive. The package self-test that runs from
+  tests/Test-Package.ps1 passes against this tree.

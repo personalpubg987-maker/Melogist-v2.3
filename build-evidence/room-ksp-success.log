@@ -1,0 +1,44 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.9.3/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :innertubex:kmpPartiallyResolvedDependenciesChecker
+> Task :innertubex:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :innertubex:compileAndroidMain UP-TO-DATE
+> Task :innertubex:androidPreBuild UP-TO-DATE
+> Task :innertubex:preAndroidMainBuild UP-TO-DATE
+> Task :innertubex:bundleAndroidMainClassesToCompileJar UP-TO-DATE
+> Task :listenTogetherProto:protobufDummy UP-TO-DATE
+> Task :listenTogetherProto:extractIncludeProto UP-TO-DATE
+> Task :listenTogetherProto:extractProto UP-TO-DATE
+> Task :listenTogetherProto:generateProto UP-TO-DATE
+> Task :listenTogetherProto:compileJava UP-TO-DATE
+> Task :listenTogetherProto:processProtoResources UP-TO-DATE
+> Task :listenTogetherProto:processResources UP-TO-DATE
+> Task :listenTogetherProto:classes UP-TO-DATE
+> Task :listenTogetherProto:jar UP-TO-DATE
+> Task :shared:convertXmlValueResourcesForAndroidMain NO-SOURCE
+> Task :shared:copyNonXmlValueResourcesForAndroidMain NO-SOURCE
+> Task :shared:prepareComposeResourcesTaskForAndroidMain NO-SOURCE
+> Task :shared:generateResourceAccessorsForAndroidMain NO-SOURCE
+> Task :shared:convertXmlValueResourcesForCommonMain UP-TO-DATE
+> Task :shared:copyNonXmlValueResourcesForCommonMain UP-TO-DATE
+> Task :shared:prepareComposeResourcesTaskForCommonMain UP-TO-DATE
+> Task :shared:generateResourceAccessorsForCommonMain UP-TO-DATE
+> Task :shared:convertXmlValueResourcesForJvmSharedMain NO-SOURCE
+> Task :shared:copyNonXmlValueResourcesForJvmSharedMain NO-SOURCE
+> Task :shared:prepareComposeResourcesTaskForJvmSharedMain NO-SOURCE
+> Task :shared:generateResourceAccessorsForJvmSharedMain NO-SOURCE
+> Task :shared:generateActualResourceCollectorsForAndroidMain UP-TO-DATE
+> Task :shared:androidPreBuild UP-TO-DATE
+> Task :shared:preAndroidMainBuild UP-TO-DATE
+> Task :shared:generateAndroidMainEmptyResourceFiles UP-TO-DATE
+> Task :shared:copyAndroidMainComposeResourcesToAndroidAssets UP-TO-DATE
+> Task :shared:packageAndroidMainResources UP-TO-DATE
+> Task :shared:parseAndroidMainLocalResources UP-TO-DATE
+> Task :shared:generateAndroidMainRFile UP-TO-DATE
+> Task :shared:generateBuildConfig UP-TO-DATE
+> Task :shared:generateComposeResClass UP-TO-DATE
+> Task :shared:generateExpectResourceCollectorsForCommonMain UP-TO-DATE
+> Task :shared:kspAndroidMain UP-TO-DATE
+
+BUILD SUCCESSFUL in 1m 8s
+24 actionable tasks: 1 executed, 23 up-to-date

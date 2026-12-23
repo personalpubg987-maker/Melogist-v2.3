@@ -1,0 +1,82 @@
+name: Octavia release
+
+# Builds the signed Octavia release APK and publishes it on the tag's GitHub Release,
+# which is exactly where the in-app updater looks (see PUBLISH_GUIDE.md).
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout (with submodules: metroproto + libopus)
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Set up JDK 25 (project requires 25.0.5.1+)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Set up Gradle cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-octavia-${{ hashFiles('**/*.gradle.kts', 'gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-octavia-
+
+      - name: Ensure Android SDK platform + NDK
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "platforms;android-37.2" "ndk;30.0.16248370" > /dev/null || true
+
+      - name: Restore signing keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::Secret KEYSTORE_BASE64 is missing - add it in repo Settings > Secrets (base64 -w0 keystore/octavia.keystore)"
+            exit 1
+          fi
+          mkdir -p keystore
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > keystore/octavia.keystore
+          chmod 600 keystore/octavia.keystore
+
+      - name: Build signed release APK
+        env:
+          KEYSTORE_PATH: keystore/octavia.keystore
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew :androidApp:assembleRelease --stacktrace --console=plain
+          cp androidApp/build/outputs/apk/release/androidApp-release.apk Octavia-release.apk
+          ls -lh Octavia-release.apk
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Octavia-release-apk
+          path: Octavia-release.apk
+
+      - name: Publish APK on the GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: Octavia-release.apk
+          fail_on_unmatched_files: true
+          generate_release_notes: false

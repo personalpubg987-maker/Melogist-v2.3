@@ -1,0 +1,39 @@
+MELOGIST — PERMANENT UPDATE CONFIGURATION
+=========================================
+
+This complete ZIP is the permanent v2.2-compatible update baseline for Melogist.
+
+APPLICATION ID
+  com.raza.melogist.music
+
+CURRENT RELEASE
+  versionName: v2.3.1
+  versionCode: 222
+
+V2.2 UPDATE BASELINE
+  The supplied v2.2 APK uses application ID com.raza.melogist.music and
+  versionCode 171. This v2.3.1 package uses versionCode 222, which is newer,
+  so it can update that v2.2 APK when built with the matching key below.
+
+PERMANENT SIGNING CERTIFICATE SHA-256
+  6FED1EEB82AD1FFA78B8275E9770FB9FC2A0001A397A706CA496FA332E5D5FED
+
+INCLUDED PRIVATE KEY ARCHIVE
+  permanentkey.zip
+
+ARCHIVE SHA-256
+  786bd0a5900da958b2b38ec688739677732b63e3a992fe7b92210def2172be43
+
+FUTURE UPDATES
+  1. Extract this complete ZIP again for each new build.
+  2. Keep permanentkey.zip unchanged beside START-MELOGIST.cmd.
+  3. Use the same application ID and signing certificate.
+  4. Increment versionCode and update versionName/appVersion for each release.
+  5. Do not substitute another key. MelogistBuild.ps1 stops if the archive,
+     certificate, application identity, or signature checks do not match.
+  6. This archive is for the v2.2-signed application line. A differently
+     signed build requires its own matching private key.
+
+The certificate and archive hashes above are non-secret verification values.
+The private key and its password remain only inside the included private
+permanentkey.zip. Keep that archive secure and do not share it.

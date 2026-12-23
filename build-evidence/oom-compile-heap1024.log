@@ -1,0 +1,112 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.9.3/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :innertubex:androidPreBuild UP-TO-DATE
+> Task :innertubex:preAndroidMainBuild UP-TO-DATE
+> Task :innertubex:generateAndroidMainEmptyResourceFiles UP-TO-DATE
+> Task :innertubex:kmpPartiallyResolvedDependenciesChecker
+> Task :innertubex:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :innertubex:compileAndroidMain UP-TO-DATE
+> Task :innertubex:bundleAndroidMainClassesToCompileJar UP-TO-DATE
+> Task :innertubex:bundleAndroidMainClassesToRuntimeJar UP-TO-DATE
+> Task :innertubex:writeAndroidMainAarMetadata UP-TO-DATE
+> Task :innertubex:processAndroidMainManifest UP-TO-DATE
+> Task :innertubex:compressAndroidMainJavaRes UP-TO-DATE
+> Task :innertubex:mergeAndroidMainJniLibFolders UP-TO-DATE
+> Task :innertubex:mergeAndroidMainNativeLibs NO-SOURCE
+> Task :innertubex:copyAndroidMainJniLibsProjectOnly UP-TO-DATE
+> Task :androidApp:preBuild UP-TO-DATE
+> Task :androidApp:preStandardDebugBuild UP-TO-DATE
+> Task :androidApp:mergeStandardDebugNativeDebugMetadata NO-SOURCE
+> Task :androidApp:generateStandardDebugBuildConfig UP-TO-DATE
+> Task :androidApp:generateAndroidStrings UP-TO-DATE
+> Task :androidApp:generateStandardDebugResources UP-TO-DATE
+> Task :androidApp:packageStandardDebugResources UP-TO-DATE
+> Task :opusDecoder:preBuild UP-TO-DATE
+> Task :opusDecoder:preDebugBuild UP-TO-DATE
+> Task :opusDecoder:processDebugNavigationResources UP-TO-DATE
+> Task :shared:androidPreBuild UP-TO-DATE
+> Task :shared:preAndroidMainBuild UP-TO-DATE
+> Task :shared:generateAndroidMainEmptyResourceFiles UP-TO-DATE
+> Task :androidApp:processStandardDebugNavigationResources UP-TO-DATE
+> Task :androidApp:parseStandardDebugLocalResources UP-TO-DATE
+> Task :androidApp:generateStandardDebugRFile UP-TO-DATE
+> Task :opusDecoder:generateDebugResources UP-TO-DATE
+> Task :opusDecoder:packageDebugResources UP-TO-DATE
+> Task :opusDecoder:parseDebugLocalResources UP-TO-DATE
+> Task :opusDecoder:generateDebugRFile UP-TO-DATE
+> Task :opusDecoder:compileDebugKotlin NO-SOURCE
+> Task :opusDecoder:javaPreCompileDebug UP-TO-DATE
+> Task :opusDecoder:compileDebugJavaWithJavac UP-TO-DATE
+> Task :opusDecoder:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :listenTogetherProto:protobufDummy UP-TO-DATE
+> Task :listenTogetherProto:extractIncludeProto UP-TO-DATE
+> Task :listenTogetherProto:extractProto UP-TO-DATE
+> Task :listenTogetherProto:generateProto UP-TO-DATE
+> Task :listenTogetherProto:compileJava UP-TO-DATE
+> Task :listenTogetherProto:processProtoResources UP-TO-DATE
+> Task :listenTogetherProto:processResources UP-TO-DATE
+> Task :listenTogetherProto:classes UP-TO-DATE
+> Task :listenTogetherProto:jar UP-TO-DATE
+> Task :shared:kmpPartiallyResolvedDependenciesChecker
+> Task :shared:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :shared:convertXmlValueResourcesForAndroidMain NO-SOURCE
+> Task :shared:copyNonXmlValueResourcesForAndroidMain NO-SOURCE
+> Task :shared:prepareComposeResourcesTaskForAndroidMain NO-SOURCE
+> Task :shared:generateResourceAccessorsForAndroidMain NO-SOURCE
+> Task :shared:convertXmlValueResourcesForCommonMain UP-TO-DATE
+> Task :shared:copyNonXmlValueResourcesForCommonMain UP-TO-DATE
+> Task :shared:prepareComposeResourcesTaskForCommonMain UP-TO-DATE
+> Task :shared:generateResourceAccessorsForCommonMain UP-TO-DATE
+> Task :shared:convertXmlValueResourcesForJvmSharedMain NO-SOURCE
+> Task :shared:copyNonXmlValueResourcesForJvmSharedMain NO-SOURCE
+> Task :shared:prepareComposeResourcesTaskForJvmSharedMain NO-SOURCE
+> Task :shared:generateResourceAccessorsForJvmSharedMain NO-SOURCE
+> Task :shared:generateActualResourceCollectorsForAndroidMain UP-TO-DATE
+> Task :shared:copyAndroidMainComposeResourcesToAndroidAssets UP-TO-DATE
+> Task :shared:packageAndroidMainResources UP-TO-DATE
+> Task :shared:parseAndroidMainLocalResources UP-TO-DATE
+> Task :shared:generateAndroidMainRFile UP-TO-DATE
+> Task :shared:generateBuildConfig UP-TO-DATE
+> Task :shared:generateComposeResClass UP-TO-DATE
+> Task :shared:generateExpectResourceCollectorsForCommonMain UP-TO-DATE
+> Task :shared:kspAndroidMain UP-TO-DATE
+> Task :shared:compileAndroidMain
+
+The message received from the daemon indicates that the daemon has disappeared.
+Build request sent: Build{id=6f6d9b63-9292-45bb-b101-ae90dfa8d2de, currentDir=/var/tmp/melogist-final-build/Melogist-source}
+Attempting to read last messages from the daemon log...
+Daemon pid: 112158
+  log file: /var/tmp/gradle-home/daemon/9.9.3/daemon-112158.out.log
+----- Last 20 lines from daemon log file - daemon-112158.out.log -----
+2026-12-22T14:28:20.023+0000 [DEBUG] [org.gradle.launcher.daemon.server.DefaultIncomingConnectionHandler] Starting executing command: Build{id=6f6d9b63-9292-45bb-b101-ae90dfa8d2de, currentDir=/var/tmp/melogist-final-build/Melogist-source} with connection: socket connection from /127.0.0.1:44939 to /127.0.0.1:40960.
+2026-12-22T14:28:20.025+0000 [DEBUG] [org.gradle.launcher.daemon.server.DaemonStateCoordinator] Command execution: started DaemonCommandExecution[command = Build{id=6f6d9b63-9292-45bb-b101-ae90dfa8d2de, currentDir=/var/tmp/melogist-final-build/Melogist-source}, connection = DefaultDaemonConnection: socket connection from /127.0.0.1:44939 to /127.0.0.1:40960] after 0.0024333333333333334 minutes of idle
+2026-12-22T14:28:20.025+0000 [INFO] [org.gradle.launcher.daemon.server.DaemonRegistryUpdater] Marking the daemon as busy, address: [dcb6bfef-c901-40cb-85e9-cad3e1d4a3b3 port:44939, addresses:[localhost/127.0.0.1]]
+2026-12-22T14:28:20.026+0000 [DEBUG] [org.gradle.launcher.daemon.registry.PersistentDaemonRegistry] Marking busy by address: [dcb6bfef-c901-40cb-85e9-cad3e1d4a3b3 port:44939, addresses:[localhost/127.0.0.1]]
+2026-12-22T14:28:20.026+0000 [DEBUG] [org.gradle.cache.internal.DefaultFileLockManager] Waiting to acquire exclusive lock on daemon addresses registry.
+2026-12-22T14:28:20.026+0000 [DEBUG] [org.gradle.cache.internal.DefaultFileLockManager] Lock acquired on daemon addresses registry.
+2026-12-22T14:28:20.028+0000 [DEBUG] [org.gradle.cache.internal.DefaultFileLockManager] Releasing lock on daemon addresses registry.
+2026-12-22T14:28:20.029+0000 [DEBUG] [org.gradle.launcher.daemon.server.DaemonStateCoordinator] resetting idle timer
+2026-12-22T14:28:20.029+0000 [DEBUG] [org.gradle.launcher.daemon.server.DaemonStateCoordinator] daemon is running. Sleeping until state changes.
+2026-12-22T14:28:20.030+0000 [INFO] [org.gradle.launcher.daemon.server.exec.StartBuildOrRespondWithBusy] Daemon is about to start building Build{id=6f6d9b63-9292-45bb-b101-ae90dfa8d2de, currentDir=/var/tmp/melogist-final-build/Melogist-source}. Dispatching build started information...
+2026-12-22T14:28:20.030+0000 [DEBUG] [org.gradle.launcher.daemon.server.SynchronizedDispatchConnection] thread 24: dispatching org.gradle.launcher.daemon.protocol.BuildStarted@24b8a28c
+2026-12-22T14:28:20.033+0000 [DEBUG] [org.gradle.launcher.daemon.server.exec.LogToClient] About to start relaying all logs to the client via the connection.
+2026-12-22T14:28:20.033+0000 [INFO] [org.gradle.launcher.daemon.server.exec.LogToClient] The client will now receive all logging from the daemon (pid: 112158). The daemon log file: /var/tmp/gradle-home/daemon/9.9.3/daemon-112158.out.log
+2026-12-22T14:28:20.034+0000 [DEBUG] [org.gradle.launcher.daemon.server.exec.ApplyClientEnvironmentVariables] Configuring env variables: [PATH, E2B_TEMPLATE_ID, E2B_SANDBOX_ID, SHELL, E2B_EVENTS_ADDRESS, JAVA_HOME, NODE_OPTIONS, USER, ANDROID_SDK_ROOT, ANDROID_HOME, GRADLE_USER_HOME, E2B_SANDBOX, LOGNAME, PWD, SHLVL, HOME, _]
+2026-12-22T14:28:20.038+0000 [DEBUG] [org.gradle.launcher.daemon.server.exec.RequestStopIfSingleUsedDaemon] Requesting daemon stop after processing Build{id=6f6d9b63-9292-45bb-b101-ae90dfa8d2de, currentDir=/var/tmp/melogist-final-build/Melogist-source}
+2026-12-22T14:28:20.038+0000 [LIFECYCLE] [org.gradle.launcher.daemon.server.DaemonStateCoordinator] Daemon will be stopped at the end of the build 
+2026-12-22T14:28:20.038+0000 [DEBUG] [org.gradle.launcher.daemon.server.DaemonStateCoordinator] Stop as soon as idle requested. The daemon is busy
+2026-12-22T14:28:20.041+0000 [DEBUG] [org.gradle.launcher.daemon.server.DaemonStateCoordinator] daemon stop has been requested. Sleeping until state changes.
+2026-12-22T14:28:20.042+0000 [DEBUG] [org.gradle.launcher.daemon.server.exec.ExecuteBuild] The daemon has started executing the build.
+2026-12-22T14:28:20.043+0000 [DEBUG] [org.gradle.launcher.daemon.server.exec.ExecuteBuild] Executing build with daemon context: DefaultDaemonContext[uid=7c9ce459-2c3b-4e3b-a387-1ae08c3b2510,javaHome=/home/user/.gradle/jdks/jdk-25.0.5.1+2,javaVersion=25,javaVendor=Eclipse Adoptium,daemonRegistryDir=/var/tmp/gradle-home/daemon,pid=112158,idleTimeout=120000,priority=NORMAL,applyInstrumentationAgent=true,nativeServicesMode=ENABLED,daemonOpts=-XX:MaxMetaspaceSize=288m,-XX:MaxDirectMemorySize=16m,-XX:ReservedCodeCacheSize=32m,-XX:ActiveProcessorCount=1,-XX:+UseSerialGC,-Xmx1024m,-Dfile.encoding=UTF-8,-Duser.country=US,-Duser.language=en,-Duser.variant]----- End of the daemon log -----
+
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Gradle build daemon disappeared unexpectedly (it may have been killed or may have crashed)
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.

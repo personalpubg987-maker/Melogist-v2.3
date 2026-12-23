@@ -1,0 +1,4 @@
+v2.3
+- Updated player, audio, and artwork defaults to the approved layout.
+- Settings remain editable for each user.
+- Finalized the Windows PowerShell release builder and signing checks.

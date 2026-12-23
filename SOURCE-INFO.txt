@@ -1,0 +1,10 @@
+Melogist existing-source baseline: /home/user/MELOGIST-FINAL.zip
+Baseline SHA-256: 83b325a629158f6111af8d81f14cb50fafec63589a4d5cfde8513da02e5fe799
+Scope: preserve the existing Melogist app and add only upstream updates/features.
+Upstream comparison ancestor: v14.1.0 (411fe60)
+Latest upstream source: 29285c20afc250c1ffbea611167d779074faa51c
+InnerTubeX source: e1909869d447f6bc8b570f61c03070e61ea974bc
+metroproto: c65557e90e90c23e62101e69bbdc98af9f6c7ce5
+libopus: a8b2545eec71e0f53ecead2d583e7b6baa42684d
+Identity retained: com.raza.melogist.music / 222 / v2.3.1 / Melogist.
+Local InnerTubeX change: completed-response late-token SABR retry fix and regression test.

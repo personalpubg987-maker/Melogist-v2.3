@@ -1,0 +1,11 @@
+# Signing material must never enter this public repository
+permanentkey.zip
+*.p12
+*.jks
+*.keystore
+password.txt
+google_drive/
+
+.gradle/
+.kotlin/
+local.properties

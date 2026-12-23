@@ -1,0 +1,24 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.9.3/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :innertubex:androidPreBuild UP-TO-DATE
+> Task :innertubex:preAndroidMainBuild UP-TO-DATE
+> Task :innertubex:generateAndroidMainEmptyResourceFiles
+
+> Task :androidApp:generateAndroidStrings
+Generated Android catalog: 184 keys in 62 resource directories
+
+> Task :androidApp:preBuild UP-TO-DATE
+> Task :androidApp:preStandardDebugBuild UP-TO-DATE
+> Task :androidApp:generateStandardDebugResources
+> Task :androidApp:packageStandardDebugResources
+> Task :opusDecoder:preBuild UP-TO-DATE
+> Task :opusDecoder:preDebugBuild UP-TO-DATE
+> Task :opusDecoder:processDebugNavigationResources
+> Task :shared:androidPreBuild UP-TO-DATE
+> Task :shared:preAndroidMainBuild UP-TO-DATE
+> Task :shared:generateAndroidMainEmptyResourceFiles
+> Task :androidApp:processStandardDebugNavigationResources
+> Task :androidApp:parseStandardDebugLocalResources
+
+BUILD SUCCESSFUL in 14m 48s
+8 actionable tasks: 8 executed
