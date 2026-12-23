@@ -57,25 +57,34 @@ internal fun TrackQuery.searchText(): String = "${Matching.cleanTitle(title)} ${
 
 internal fun String.unescapeHtml(): String = TtmlParser.unescape(this)
 
-/** The hit that is this recording, or null. Unlike lyrics, audio of unknown or different length is never accepted. */
+/**
+ * The hit that is this recording, or null. Hits of unknown length are never accepted. When the song's own length is
+ * unknown, as for one opened from a link, both names have to be the same instead of only similar.
+ */
 internal fun <T> TrackQuery.bestRecording(
     items: List<T>,
     title: (T) -> String?,
     artist: (T) -> String?,
     durationSec: (T) -> Double?,
 ): T? {
-    if ((this.durationSec ?: 0) <= 0) return null
-    return Matching.best(this, items.filter { (durationSec(it) ?: 0.0) > 0.0 }, title, artist, durationSec)
+    val timed = items.filter { (durationSec(it) ?: 0.0) > 0.0 }
+    if ((this.durationSec ?: 0) > 0) return Matching.best(this, timed, title, artist, durationSec)
+    val song = Matching.normalize(Matching.cleanTitle(this.title))
+    val singer = Matching.normalize(Matching.primaryArtist(this.artist))
+    if (song.isEmpty() || singer.isEmpty()) return null
+    val same =
+        timed.filter {
+            Matching.normalize(Matching.cleanTitle(title(it).orEmpty())) == song && " $singer " in " ${Matching.normalize(artist(it).orEmpty())} "
+        }
+    return Matching.best(this, same, title, artist, durationSec)
 }
 
 /** Trial clips are served under the full song's id, so a file too small for its length and bitrate is one of those. */
-internal fun TrackQuery.isWholeSong(
+internal fun isWholeSong(
     sizeBytes: Long,
     kbps: Int,
-): Boolean {
-    val seconds = durationSec ?: return true
-    return sizeBytes == 0L || sizeBytes >= seconds * kbps * 125L * 8 / 10
-}
+    seconds: Double?,
+): Boolean = sizeBytes == 0L || seconds == null || sizeBytes >= seconds * kbps * 125 * 0.8
 
 /** Titles of uploaded videos: "Artist - Song (Official Video)". Both names and the length have to agree. */
 internal fun TrackQuery.isSameVideo(

@@ -81,7 +81,7 @@ class JioSaavnSource(
                 ?.asHttps()
                 ?.takeIf { it.startsWith("https://") } ?: return null
         val size = http.mediaSize(url, headers) ?: return null
-        if (!query.isWholeSong(size, 96)) return null
+        if (!isWholeSong(size, 96, song["duration"].number)) return null
         val expires = Regex("[?&]Expires=(\\d+)").find(url)?.groupValues?.get(1)?.toLongOrNull()?.times(1_000)
         return StreamHandle(url, id, "audio/mp4", 128, expires ?: inHours(1), headers)
     }
@@ -117,7 +117,7 @@ class NetEaseSource(
         val url = http.redirectOf("https://music.163.com/song/media/outer/url?id=$songId.mp3")?.asHttps() ?: return null
         if (url.substringBefore('?').endsWith("/404") || !url.startsWith("https://")) return null
         val size = http.mediaSize(url) ?: return null
-        if (!query.isWholeSong(size, 128)) return null
+        if (!isWholeSong(size, 128, song["duration"].number?.div(1_000))) return null
         return StreamHandle(url, id, "audio/mpeg", 128, System.currentTimeMillis() + 20 * 60_000L)
     }
 }
@@ -162,7 +162,7 @@ class QqMusicSource(
         val server = data["sip"].array.firstNotNullOfOrNull { it.string?.takeIf(String::isNotBlank) } ?: "https://dl.stream.qqmusic.qq.com/"
         val url = (server + path).asHttps()
         val size = http.mediaSize(url, headers) ?: return null
-        if (!query.isWholeSong(size, 48)) return null
+        if (!isWholeSong(size, 48, song["interval"].number)) return null
         return StreamHandle(url, id, if (".mp3" in path) "audio/mpeg" else "audio/mp4", 96, inHours(2), headers)
     }
 }
@@ -194,7 +194,7 @@ class KuGouSource(
         val url = info["url"].string?.asHttps()?.takeIf { it.startsWith("https://") } ?: return null
         val kbps = info["bitRate"].number?.let { (it / 1_000).toInt() }?.takeIf { it > 0 } ?: 128
         val size = http.mediaSize(url) ?: return null
-        if (!query.isWholeSong(size, kbps)) return null
+        if (!isWholeSong(size, kbps, song["duration"].number)) return null
         return StreamHandle(url, id, "audio/mpeg", kbps, inHours(2))
     }
 }

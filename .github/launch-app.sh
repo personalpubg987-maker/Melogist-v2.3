@@ -34,5 +34,9 @@ for second in 15 30 60; do
   notice "after ${second}s: $(adb shell dumpsys media_session | tr -d '\r' | grep -A25 "package=$app" | grep -E 'state=Playback|description=' | cut -c1-300 | head -4)"
 done
 screen player
+python3 .github/tap.py 'Blinding Lights (Official Video)' 'Blinding Lights'; sleep 5
+screen fullplayer
+python3 .github/tap.py 'Lyrics' 'Show lyrics'; sleep 6
+screen lyrics
 notice "log: $(adb logcat -d --pid="$(adb shell pidof $app)" | grep -iE 'resolve|playback|alternate|exception' | cut -c1-260 | tail -14)"
 crash=$(crashes); [ -z "$crash" ] || { echo "::error::The app crashed while playing%0A${crash//$'\n'/%0A}"; exit 1; }

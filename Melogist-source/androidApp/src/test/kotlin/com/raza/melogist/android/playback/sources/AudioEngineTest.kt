@@ -97,8 +97,18 @@ class AudioEngineTest {
     }
 
     @Test
+    fun songsOfUnknownLengthNeedTheSameNames() {
+        fun TrackQuery.pick(vararg hits: Triple<String, String, Double?>) = bestRecording(hits.toList(), { it.first }, { it.second }, { it.third })
+        val linked = TrackQuery("Blinding Lights (Official Video)", "The Weeknd")
+        val right = Triple("Blinding Lights", "The Weeknd", 200.0)
+        assertEquals(right, linked.pick(Triple("Blinding Lights Tribute", "The Weeknd", 200.0), Triple("Blinding Lights", "Cover Band", 200.0), right))
+        assertNull(linked.pick(Triple("Blinding Lights", "The Weeknd", null)))
+        assertNull(song.pick(Triple("Tum Hi Ho", "Arijit Singh", 300.0)))
+    }
+
+    @Test
     fun trialClipsAreNotWholeSongs() {
-        assertFalse(song.isWholeSong(960_000, 128))
-        assertTrue(song.isWholeSong(4_200_000, 128))
+        assertFalse(isWholeSong(960_000, 128, 262.0))
+        assertTrue(isWholeSong(4_200_000, 128, 262.0))
     }
 }

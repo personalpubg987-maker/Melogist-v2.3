@@ -8,6 +8,7 @@ import com.raza.melogist.android.BuildConfig
 import com.raza.melogist.shared.model.SongItem
 import com.raza.melogist.shared.model.isLive
 import com.raza.melogist.shared.model.isPodcast
+import com.raza.melogist.shared.model.isVideoSong
 import com.raza.melogist.shared.network.QuietHttpFailures
 import com.raza.melogist.shared.network.createHttpClient
 import com.raza.melogist.shared.network.sharedOkHttpClient
@@ -95,7 +96,7 @@ internal class FailoverStreamResolver(
     /** [song] from another service, for a stream that failed while playing. */
     suspend fun alternateAudio(song: SongItem): PlaybackResource? {
         if (!song.hasAlternates()) return null
-        val query = song.toQuery()
+        val query = song.toAudioQuery()
         return onIo { audio.resolve(query) }?.toResource(song)
     }
 
@@ -118,7 +119,7 @@ internal class FailoverStreamResolver(
         resource: PlaybackResource?,
     ) {
         val sourceId = resource?.alternateSourceId ?: return
-        (if (resource.hasVideo) video else audio).reject(song.toQuery(), sourceId)
+        if (resource.hasVideo) video.reject(song.toQuery(), sourceId) else audio.reject(song.toAudioQuery(), sourceId)
     }
 
     private suspend fun withFailover(
@@ -156,16 +157,19 @@ internal class FailoverStreamResolver(
 
     private fun SongItem.hasAlternates() =
         PlaybackNetworkStateStore.current.connected && !isLocal && !isUploaded && !isPodcast && !isLive &&
-            !id.startsWith("local_") && !id.startsWith("ia:") && (duration ?: 0L) > 0L && artists.isNotEmpty()
+            !id.startsWith("local_") && !id.startsWith("ia:") && artists.isNotEmpty()
 
     private fun SongItem.toQuery() =
         TrackQuery(
             title = title,
             artist = artists.joinToString { it.name },
             album = album?.name,
-            durationSec = duration?.toInt(),
+            durationSec = duration?.takeIf { it > 0 }?.toInt(),
             videoId = id,
         )
+
+    /** A music video often has an intro the song has not, so its length says nothing about the song's. */
+    private fun SongItem.toAudioQuery() = if (isVideoSong) toQuery().copy(durationSec = null) else toQuery()
 
     private fun StreamHandle.toResource(song: SongItem) =
         PlaybackResource(
@@ -176,7 +180,6 @@ internal class FailoverStreamResolver(
             expiresAt = expiresAtMs.takeIf { it > 0 }?.let(Instant::fromEpochMilliseconds),
             mimeType = mimeType,
             bitrate = qualityKbps?.times(1_000),
-            durationSeconds = song.duration,
             clientName = sourceId,
             profileId = PROFILE_PREFIX + sourceId,
             requireBoundedRange = false,
