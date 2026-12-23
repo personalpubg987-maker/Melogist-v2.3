@@ -20,9 +20,18 @@ if [ -z "$(adb shell pidof $app)" ] || [ -n "$(crashes)" ]; then
   crash=$(crashes); echo "::error::The app crashed on launch%0A${crash//$'\n'/%0A}"
   exit 1
 fi
+steps=
+for _ in $(seq 1 22); do
+  tapped=$(python3 .github/tap.py 'Begin setup' 'Finish setup' 'Finish' 'Start listening' 'Get started' 'Done' 'Skip' 'Skip for now' 'Not now' 'Continue' 'Next' 'Allow' 'While using the app' 'OK') || { steps+=" [$tapped]"; break; }
+  steps+=" $tapped;"; sleep 3
+done
+notice "setup:$(cut -c1-1200 <<< "$steps")"
+screen setup
 adb shell am start -a android.intent.action.VIEW -d 'https://music.youtube.com/watch?v=4NRXx6U8ABQ' $app > /dev/null
-sleep 50
+for second in 15 30 60; do
+  sleep $((second == 15 ? 15 : second / 2))
+  notice "after ${second}s: $(adb shell dumpsys media_session | tr -d '\r' | grep -A25 "package=$app" | grep -E 'state=Playback|description=' | cut -c1-300 | head -4)"
+done
 screen player
-notice "media session: $(adb shell dumpsys media_session | grep -A14 "$app" | grep -E 'state=|metadata|active=' | head -6)"
-notice "log: $(adb logcat -d | grep -E 'MusicService|MusicVideo|PlaybackEvent|ExoPlayer|StreamResolver' | cut -c1-230 | tail -14)"
+notice "log: $(adb logcat -d --pid="$(adb shell pidof $app)" | grep -iE 'resolve|playback|alternate|exception' | cut -c1-260 | tail -14)"
 crash=$(crashes); [ -z "$crash" ] || { echo "::error::The app crashed while playing%0A${crash//$'\n'/%0A}"; exit 1; }
