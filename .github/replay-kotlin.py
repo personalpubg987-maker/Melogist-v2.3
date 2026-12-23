@@ -32,7 +32,8 @@ for line in lines:
     arguments = line[re.search(r"(^|\s)-", line).end() - 1:]
     parsed = [a for a in shlex.split(arguments) if a != "-Werror"]
     print(len(parsed), "arguments:", " ".join(a if len(a) < 160 else a[:80] + "..." for a in parsed)[:3000])
-    module = next((name for name in MODULES if re.search(rf"/{name}/build/", arguments)), None)
+    output = re.search(r"-d (\S+)", arguments)
+    module = next((name for name in MODULES if output and f"/{name}/build/" in output.group(1)), None)
     if module is None or module in seen:
         continue
     seen.add(module)
@@ -40,6 +41,14 @@ for line in lines:
         # Multiplatform sources are listed once per fragment ("commonMain:/path/File.kt") and must be repeated as plain files.
         fragments = next((a for a in parsed if a.startswith("-Xfragment-sources=")), "")
         parsed += re.findall(r"\w+:(/[^,]+\.kt)", fragments)
+        if not fragments:
+            roots = [f"src/{name}/kotlin" for name in ("main", "sentry", "standard")] + ["build/generated"]
+            found = [path for root in roots for path in glob.glob(f"Melogist-source/{module}/{root}/**/*.*", recursive=True)]
+            parsed += [os.path.abspath(path) for path in found if path.endswith((".kt", ".java")) and "test" not in path.lower()]
+            # R classes are only in a jar that Gradle adds itself.
+            jars_with_r = glob.glob(f"Melogist-source/{module}/build/intermediates/**/R.jar", recursive=True)
+            at = parsed.index("-classpath") + 1
+            parsed[at] = ":".join([parsed[at], *map(os.path.abspath, jars_with_r)])
     open("kotlin.args", "w", encoding="utf-8").write("\n".join('"' + a.replace("\\", "\\\\").replace('"', '\\"') + '"' for a in parsed))
     run = subprocess.run(
         ["java", "-Xmx9g", "-Xss8m", "-cp", ":".join(classpath), "org.jetbrains.kotlin.cli.jvm.K2JVMCompiler", "@kotlin.args", "-nowarn"],
